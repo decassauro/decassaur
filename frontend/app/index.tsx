@@ -71,6 +71,30 @@ const SPECIES: Species[] = [
     rangeMin: 4,
     rangeMax: 6,
   },
+  {
+    id: 'jandaia',
+    name: 'Jandaia-coquinho',
+    scientificName: 'Eupsittula aurea',
+    percentage: 7,
+    rangeMin: 6,
+    rangeMax: 8,
+  },
+  {
+    id: 'maritaca',
+    name: 'Maritaca',
+    scientificName: 'Psittacara leucophthalmus',
+    percentage: 6,
+    rangeMin: 5,
+    rangeMax: 7,
+  },
+  {
+    id: 'brotogeris',
+    name: 'Periquito-de-encontro-amarelo',
+    scientificName: 'Brotogeris chiriri',
+    percentage: 9,
+    rangeMin: 8,
+    rangeMax: 10,
+  },
 ];
 
 // Condições do animal
