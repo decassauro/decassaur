@@ -558,16 +558,32 @@ function DataInput({
         )}
       </Card>
 
-      {/* Calculate Button */}
-      <Button
-        onClick={onCalculate}
-        disabled={isCalculating || !weight || selectedFoods.length === 0}
-        className="w-full bg-stone-900 text-white hover:bg-stone-800 h-14 text-base font-semibold rounded-2xl shadow-lg active:scale-[0.98] transition-all"
-        data-testid="calculate-button"
-      >
-        <Calculator className="w-5 h-5 mr-2" />
-        {isCalculating ? 'Calculando...' : 'Calcular Nutrição'}
-      </Button>
+      {/* Calculate Buttons */}
+      <div className="space-y-3">
+        <Button
+          onClick={onCalculateIdeal}
+          disabled={isCalculating || !weight || selectedFoods.length === 0}
+          className="w-full bg-amber-600 text-white hover:bg-amber-700 h-14 text-base font-semibold rounded-2xl shadow-lg active:scale-[0.98] transition-all"
+          data-testid="calculate-ideal-button"
+        >
+          <Calculator className="w-5 h-5 mr-2" />
+          {isCalculating ? 'Calculando...' : 'Calcular Dieta Ideal'}
+        </Button>
+        
+        <Button
+          onClick={onCalculate}
+          disabled={isCalculating || !weight || selectedFoods.length === 0}
+          variant="outline"
+          className="w-full h-12 text-sm font-medium border-2 border-stone-300 rounded-2xl"
+          data-testid="calculate-button"
+        >
+          Analisar Dieta Atual
+        </Button>
+        
+        <p className="text-xs text-center text-stone-500 px-4">
+          💡 <strong>Dieta Ideal:</strong> ajusta automaticamente as quantidades para atingir as necessidades exatas do animal baseado no peso
+        </p>
+      </div>
 
       {/* Food Selector Modal */}
       {showFoodSelector && (
