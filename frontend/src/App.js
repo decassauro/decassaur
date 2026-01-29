@@ -406,6 +406,7 @@ function DataInput({
   onRemoveFood,
   onAmountChange,
   onCalculate,
+  onCalculateIdeal,
   isCalculating,
   onBack
 }) {
