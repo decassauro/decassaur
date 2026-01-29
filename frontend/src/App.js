@@ -757,10 +757,26 @@ function ResultsDashboard({ species, weight, lifeStage, activityLevel, results, 
 
       {/* Daily Consumption Card */}
       <Card className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl shadow-sm p-5">
-        <h3 className="text-base font-bold text-stone-900 mb-4 flex items-center gap-2">
-          <Scale className="w-5 h-5 text-amber-600" />
-          Consumo Diário Total
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
+            <Scale className="w-5 h-5 text-amber-600" />
+            Consumo Diário Total
+          </h3>
+          {results.balance_status === 'adequate' && (
+            <div className="bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full">
+              ✓ IDEAL
+            </div>
+          )}
+        </div>
+        
+        {results.balance_status === 'adequate' && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-4">
+            <p className="text-xs text-emerald-800 font-medium">
+              🎯 Dieta calculada para <strong>{weight} kg</strong> - atingindo exatamente <strong>{results.mer.toFixed(0)} kcal/dia</strong> necessários para este animal!
+            </p>
+          </div>
+        )}
+        
         <div className="space-y-3">
           {results.foods_breakdown.map((food, idx) => (
             <div key={food.food_id} className="bg-white/70 backdrop-blur-sm rounded-xl p-4 border border-amber-200/50" data-testid={`daily-consumption-${food.food_id}`}>
@@ -780,6 +796,17 @@ function ResultsDashboard({ species, weight, lifeStage, activityLevel, results, 
               </div>
             </div>
           ))}
+        </div>
+        
+        <div className="mt-4 pt-4 border-t border-amber-200">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-stone-600 font-medium">Total diário:</span>
+            <span className="text-amber-900 font-bold font-mono">{results.total_kcal_intake.toFixed(0)} kcal</span>
+          </div>
+          <div className="flex items-center justify-between text-sm mt-1">
+            <span className="text-stone-600 font-medium">Meta (MER):</span>
+            <span className="text-amber-900 font-bold font-mono">{results.mer.toFixed(0)} kcal</span>
+          </div>
         </div>
       </Card>
 
