@@ -1,0 +1,144 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "WildNutri Calc",
+      "persona": "Scientific Earth - A blend of Swiss precision and organic warmth.",
+      "tone": "Clinical, Precise, Professional, yet Approachable.",
+      "theme_strategy": "Light Mode Only (Field/Clinical Focus)",
+      "visual_metaphor": "The Field Journal - Clean paper, strong ink, organized data."
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Manrope, sans-serif",
+        "body": "Inter, sans-serif",
+        "data": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-4xl md:text-5xl font-bold tracking-tight text-stone-900",
+        "h2": "text-2xl md:text-3xl font-semibold tracking-tight text-stone-800",
+        "h3": "text-xl font-medium text-stone-800",
+        "body": "text-base leading-relaxed text-stone-600",
+        "label": "text-xs font-bold uppercase tracking-wider text-stone-500",
+        "data_large": "text-3xl md:text-4xl font-mono font-bold text-amber-700"
+      }
+    },
+    "colors": {
+      "palette": {
+        "background": {
+          "default": "bg-stone-50",
+          "paper": "bg-white",
+          "subtle": "bg-stone-100"
+        },
+        "primary": {
+          "main": "bg-stone-900",
+          "text": "text-stone-900",
+          "hover": "hover:bg-stone-800"
+        },
+        "accent_canid": {
+          "main": "text-amber-600",
+          "bg": "bg-amber-100",
+          "border": "border-amber-200"
+        },
+        "accent_felid": {
+          "main": "text-orange-700",
+          "bg": "bg-orange-100",
+          "border": "border-orange-200"
+        },
+        "status": {
+          "success": "text-emerald-700 bg-emerald-50 border-emerald-200",
+          "warning": "text-amber-700 bg-amber-50 border-amber-200",
+          "error": "text-rose-700 bg-rose-50 border-rose-200"
+        },
+        "border": {
+          "default": "border-stone-200",
+          "strong": "border-stone-300"
+        }
+      },
+      "gradients": {
+        "subtle_warmth": "bg-gradient-to-br from-stone-50 to-amber-50/30"
+      }
+    },
+    "layout": {
+      "grid_system": "Bento Grid (Mode B - High Density)",
+      "spacing": {
+        "container_padding": "p-4 md:p-8 lg:p-12",
+        "element_gap": "gap-4 md:gap-6",
+        "section_gap": "gap-8 md:gap-12"
+      },
+      "containers": {
+        "card": "bg-white border border-stone-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200",
+        "dashboard_panel": "bg-white/80 backdrop-blur-sm border border-stone-200/60 rounded-xl"
+      }
+    },
+    "components": {
+      "buttons": {
+        "primary": "bg-stone-900 text-stone-50 hover:bg-stone-800 shadow-sm rounded-lg px-6 py-2.5 font-medium transition-all active:scale-95",
+        "secondary": "bg-white text-stone-900 border border-stone-200 hover:bg-stone-50 hover:border-stone-300 shadow-sm rounded-lg px-6 py-2.5 font-medium transition-all",
+        "ghost": "text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg px-4 py-2 transition-colors"
+      },
+      "inputs": {
+        "default": "bg-white border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-lg px-4 py-2.5 text-stone-900 placeholder:text-stone-400 transition-all",
+        "slider": "accent-amber-600"
+      },
+      "cards": {
+        "species_selector": "cursor-pointer group relative overflow-hidden rounded-2xl border-2 border-transparent hover:border-amber-500 transition-all duration-300"
+      }
+    },
+    "visual_enhancers": {
+      "texture": "bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03] pointer-events-none fixed inset-0 z-0",
+      "shadows": "shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]",
+      "borders": "1px solid rgba(87, 83, 78, 0.1)"
+    },
+    "motion": {
+      "transitions": "transition-all duration-300 ease-out",
+      "hover_lift": "hover:-translate-y-1",
+      "micro_interactions": "active:scale-[0.98]"
+    }
+  },
+  "assets": {
+    "images": {
+      "canid_hero": {
+        "url": "https://images.pexels.com/photos/682361/pexels-photo-682361.jpeg",
+        "alt": "Wild Wolf Portrait",
+        "usage": "Species Selection Card - Canid"
+      },
+      "felid_hero": {
+        "url": "https://images.unsplash.com/photo-1759427596880-e0d310dc865e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzOTB8MHwxfHNlYXJjaHwyfHx3aWxkJTIwamFndWFyJTIwcG9ydHJhaXQlMjBuYXR1cmV8ZW58MHx8fHwxNzY5NzA1ODQzfDA&ixlib=rb-4.1.0&q=85",
+        "alt": "Wild Jaguar Portrait",
+        "usage": "Species Selection Card - Felid"
+      },
+      "food_meat": {
+        "url": "https://images.unsplash.com/photo-1768203627849-a6c5cb9adb3d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NjZ8MHwxfHNlYXJjaHwxfHxyYXclMjBtZWF0JTIwZm9vZCUyMHRleHR1cmV8ZW58MHx8fHwxNzY5NzA1ODUyfDA&ixlib=rb-4.1.0&q=85",
+        "alt": "Raw Meat Texture",
+        "usage": "Food Category Header - Protein"
+      },
+      "food_fruit": {
+        "url": "https://images.unsplash.com/photo-1586099529369-00432c0492cd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwxfHxmcmVzaCUyMGZydWl0cyUyMHZhcmlldHklMjB0ZXh0dXJlfGVufDB8fHx8MTc2OTcwNTg1OXww&ixlib=rb-4.1.0&q=85",
+        "alt": "Fresh Fruit Texture",
+        "usage": "Food Category Header - Fruits (Canids)"
+      }
+    },
+    "icons": {
+      "library": "lucide-react",
+      "recommended": ["Calculator", "Scale", "Activity", "Utensils", "AlertCircle", "CheckCircle2", "TrendingUp", "PawPrint"]
+    }
+  },
+  "implementation_guide": {
+    "instructions_to_main_agent": [
+      "1. SETUP: Ensure 'lucide-react' and 'recharts' are installed. Use 'recharts' for the nutrition breakdown (Pie/RadialBar).",
+      "2. LAYOUT: Create a split-screen layout for Desktop (Input Left 40%, Results Right 60%). Stack for Mobile.",
+      "3. SPECIES SELECTOR: Make this the first, most visually striking step. Use the provided images as backgrounds with a dark gradient overlay for text readability.",
+      "4. CALCULATOR LOGIC: Implement the RER/MER formulas strictly as provided. RER = 70 * (weight ^ 0.75).",
+      "5. INTERACTION: The 'Food Percentage' adjustment should be a slider or a set of +/- buttons that updates the charts in REAL-TIME.",
+      "6. FEEDBACK: If the user selects 'Felid' and tries to add Fruit, show a gentle warning or disable the option (Strict Carnivores).",
+      "7. VISUALS: Use the 'Stone/Amber' palette. Do not use default blue. Make it look like a high-end field guide.",
+      "8. DATA-TESTID: Add 'data-testid' to all inputs (weight, age, activity) and the calculate button."
+    ],
+    "universal_guidelines": [
+      "Avoid 'AI Slop' - no generic gradients or centered text blocks.",
+      "Use 'Manrope' for all headings to give it a distinct personality.",
+      "Ensure high contrast for outdoor/field usage.",
+      "Micro-animations on all interactive elements (hover lifts, active scales)."
+    ]
+  }
+}
