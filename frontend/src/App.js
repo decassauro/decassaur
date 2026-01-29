@@ -303,6 +303,7 @@ function App() {
             onRemoveFood={handleRemoveFood}
             onAmountChange={handleAmountChange}
             onCalculate={handleCalculate}
+            onCalculateIdeal={calculateIdealDiet}
             isCalculating={isCalculating}
             onBack={() => setStep('species')}
           />
