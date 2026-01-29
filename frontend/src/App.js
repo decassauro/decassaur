@@ -81,6 +81,75 @@ function App() {
     ));
   };
 
+  const calculateIdealDiet = async () => {
+    if (!weight || parseFloat(weight) <= 0) {
+      toast.error('Por favor, insira um peso válido');
+      return;
+    }
+
+    if (selectedFoods.length === 0) {
+      toast.error('Por favor, adicione pelo menos um alimento');
+      return;
+    }
+
+    setIsCalculating(true);
+    try {
+      // Primeiro, calcular o MER do animal
+      const tempResponse = await axios.post(`${API}/calculate`, {
+        species,
+        weight_kg: parseFloat(weight),
+        life_stage: lifeStage,
+        activity_level: activityLevel,
+        foods: selectedFoods.map(f => ({
+          food_id: f.food_id,
+          amount_grams: 100
+        }))
+      });
+
+      const targetMER = tempResponse.data.mer;
+
+      // Ajustar porções para atingir exatamente o MER
+      const response = await axios.post(`${API}/adjust-portions`, {
+        species,
+        foods: selectedFoods.map(f => ({
+          food_id: f.food_id,
+          amount_grams: f.amount_grams
+        })),
+        target_kcal: targetMER
+      });
+
+      // Atualizar quantidades com as ajustadas
+      const adjustedFoods = response.data.adjusted_foods.map(af => ({
+        food_id: af.food_id,
+        amount_grams: af.amount_grams,
+        food_name: af.food_name
+      }));
+
+      setSelectedFoods(adjustedFoods);
+
+      // Calcular novamente com as quantidades ajustadas
+      const finalResponse = await axios.post(`${API}/calculate`, {
+        species,
+        weight_kg: parseFloat(weight),
+        life_stage: lifeStage,
+        activity_level: activityLevel,
+        foods: adjustedFoods.map(f => ({
+          food_id: f.food_id,
+          amount_grams: f.amount_grams
+        }))
+      });
+      
+      setResults(finalResponse.data);
+      setStep('results');
+      toast.success('Dieta ideal calculada!');
+    } catch (error) {
+      console.error('Erro ao calcular:', error);
+      toast.error(error.response?.data?.detail || 'Erro ao calcular nutrição');
+    } finally {
+      setIsCalculating(false);
+    }
+  };
+
   const handleCalculate = async () => {
     if (!weight || parseFloat(weight) <= 0) {
       toast.error('Por favor, insira um peso válido');
