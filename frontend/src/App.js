@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import '@/App.css';
 import axios from 'axios';
-import { Calculator, Scale, Activity, Utensils, TrendingUp, TrendingDown, Minus, AlertCircle, CheckCircle2, PawPrint, ChevronRight } from 'lucide-react';
+import { Calculator, Scale, Activity, Utensils, TrendingUp, TrendingDown, Minus, AlertCircle, CheckCircle2, PawPrint, ChevronRight, ChevronLeft, Plus, X, Info } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,7 @@ function App() {
   const [selectedFoods, setSelectedFoods] = useState([]);
   const [results, setResults] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
-  const [adjustmentMode, setAdjustmentMode] = useState(false);
+  const [showAdjustment, setShowAdjustment] = useState(false);
 
   useEffect(() => {
     if (species) {
@@ -67,10 +67,12 @@ function App() {
       amount_grams: 100,
       food_name: food.name
     }]);
+    toast.success('Alimento adicionado');
   };
 
   const handleRemoveFood = (foodId) => {
     setSelectedFoods(selectedFoods.filter(f => f.food_id !== foodId));
+    toast.success('Alimento removido');
   };
 
   const handleAmountChange = (foodId, newAmount) => {
@@ -105,7 +107,7 @@ function App() {
       
       setResults(response.data);
       setStep('results');
-      toast.success('Cálculo realizado com sucesso!');
+      toast.success('Cálculo realizado!');
     } catch (error) {
       console.error('Erro ao calcular:', error);
       toast.error(error.response?.data?.detail || 'Erro ao calcular nutrição');
@@ -114,8 +116,23 @@ function App() {
     }
   };
 
-  const handleAdjustPortions = async (newPercentages) => {
+  const handlePercentageChange = async (foodIndex, newPercentage) => {
     if (!results) return;
+
+    const newPercentages = results.foods_breakdown.map((f, idx) => 
+      idx === foodIndex ? newPercentage : f.percentage
+    );
+    
+    const total = newPercentages.reduce((sum, p) => sum + p, 0);
+    if (Math.abs(total - 100) > 0.1) {
+      const diff = 100 - total;
+      const otherIndices = newPercentages.map((_, idx) => idx).filter(idx => idx !== foodIndex);
+      const perOther = diff / otherIndices.length;
+      
+      otherIndices.forEach(idx => {
+        newPercentages[idx] = Math.max(0, newPercentages[idx] + perOther);
+      });
+    }
 
     try {
       const updatedFoods = selectedFoods.map((food, idx) => {
@@ -151,32 +168,10 @@ function App() {
       });
       
       setResults(response.data);
-      toast.success('Porções ajustadas!');
     } catch (error) {
       console.error('Erro ao ajustar porções:', error);
       toast.error('Erro ao ajustar porções');
     }
-  };
-
-  const handlePercentageChange = async (foodIndex, newPercentage) => {
-    if (!results) return;
-
-    const newPercentages = results.foods_breakdown.map((f, idx) => 
-      idx === foodIndex ? newPercentage : f.percentage
-    );
-    
-    const total = newPercentages.reduce((sum, p) => sum + p, 0);
-    if (Math.abs(total - 100) > 0.1) {
-      const diff = 100 - total;
-      const otherIndices = newPercentages.map((_, idx) => idx).filter(idx => idx !== foodIndex);
-      const perOther = diff / otherIndices.length;
-      
-      otherIndices.forEach(idx => {
-        newPercentages[idx] = Math.max(0, newPercentages[idx] + perOther);
-      });
-    }
-
-    await handleAdjustPortions(newPercentages);
   };
 
   const resetCalculator = () => {
@@ -187,136 +182,137 @@ function App() {
     setActivityLevel('moderate');
     setSelectedFoods([]);
     setResults(null);
-    setAdjustmentMode(false);
+    setShowAdjustment(false);
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-stone-50 to-amber-50/30">
-      {/* Texture overlay */}
-      <div className="bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03] pointer-events-none fixed inset-0 z-0"></div>
-      
-      <div className="relative z-10">
-        {/* Header */}
-        <header className="bg-white/80 backdrop-blur-sm border-b border-stone-200 sticky top-0 z-20">
-          <div className="container mx-auto px-4 py-4 md:py-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="bg-amber-600 p-2 rounded-lg">
-                  <PawPrint className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-bold text-stone-900" style={{fontFamily: 'Manrope, sans-serif'}}>WildNutri Calc</h1>
-                  <p className="text-xs text-stone-500 uppercase tracking-wider font-semibold">Sistema de Cálculo Nutricional</p>
-                </div>
+      {/* Mobile Header */}
+      <header className="bg-white/95 backdrop-blur-md border-b border-stone-200 sticky top-0 z-50 shadow-sm">
+        <div className="px-4 py-3 safe-area-top">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="bg-amber-600 p-2 rounded-xl shadow-md">
+                <PawPrint className="w-5 h-5 text-white" />
               </div>
-              {step !== 'species' && (
-                <Button
-                  onClick={resetCalculator}
-                  variant="ghost"
-                  className="text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-                  data-testid="reset-button"
-                >
-                  Novo Cálculo
-                </Button>
-              )}
+              <div>
+                <h1 className="text-lg font-bold text-stone-900" style={{fontFamily: 'Manrope, sans-serif'}}>WildNutri</h1>
+                <p className="text-[10px] text-stone-500 uppercase tracking-wider font-semibold">Calc Veterinário</p>
+              </div>
             </div>
+            {step !== 'species' && (
+              <Button
+                onClick={resetCalculator}
+                size="sm"
+                variant="ghost"
+                className="text-stone-600 hover:text-stone-900 text-sm"
+                data-testid="reset-button"
+              >
+                Novo
+              </Button>
+            )}
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Main Content */}
-        <main className="container mx-auto px-4 py-8 md:py-12">
-          {step === 'species' && <SpeciesSelection onSelect={handleSpeciesSelect} />}
-          
-          {step === 'data' && (
-            <DataInput
-              species={species}
-              weight={weight}
-              setWeight={setWeight}
-              lifeStage={lifeStage}
-              setLifeStage={setLifeStage}
-              activityLevel={activityLevel}
-              setActivityLevel={setActivityLevel}
-              availableFoods={availableFoods}
-              selectedFoods={selectedFoods}
-              onAddFood={handleAddFood}
-              onRemoveFood={handleRemoveFood}
-              onAmountChange={handleAmountChange}
-              onCalculate={handleCalculate}
-              isCalculating={isCalculating}
-            />
-          )}
-          
-          {step === 'results' && results && (
-            <ResultsDashboard
-              species={species}
-              weight={weight}
-              lifeStage={lifeStage}
-              activityLevel={activityLevel}
-              results={results}
-              onBack={() => setStep('data')}
-              onPercentageChange={handlePercentageChange}
-              adjustmentMode={adjustmentMode}
-              setAdjustmentMode={setAdjustmentMode}
-            />
-          )}
-        </main>
-      </div>
+      {/* Main Content */}
+      <main className="pb-20 safe-area-bottom">
+        {step === 'species' && <SpeciesSelection onSelect={handleSpeciesSelect} />}
+        
+        {step === 'data' && (
+          <DataInput
+            species={species}
+            weight={weight}
+            setWeight={setWeight}
+            lifeStage={lifeStage}
+            setLifeStage={setLifeStage}
+            activityLevel={activityLevel}
+            setActivityLevel={setActivityLevel}
+            availableFoods={availableFoods}
+            selectedFoods={selectedFoods}
+            onAddFood={handleAddFood}
+            onRemoveFood={handleRemoveFood}
+            onAmountChange={handleAmountChange}
+            onCalculate={handleCalculate}
+            isCalculating={isCalculating}
+            onBack={() => setStep('species')}
+          />
+        )}
+        
+        {step === 'results' && results && (
+          <ResultsDashboard
+            species={species}
+            weight={weight}
+            lifeStage={lifeStage}
+            activityLevel={activityLevel}
+            results={results}
+            onBack={() => setStep('data')}
+            onPercentageChange={handlePercentageChange}
+            showAdjustment={showAdjustment}
+            setShowAdjustment={setShowAdjustment}
+          />
+        )}
+      </main>
     </div>
   );
 }
 
 function SpeciesSelection({ onSelect }) {
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="text-center mb-12">
-        <h2 className="text-4xl md:text-5xl font-bold text-stone-900 mb-4" style={{fontFamily: 'Manrope, sans-serif'}}>
+    <div className="px-4 py-6 space-y-6">
+      <div className="text-center space-y-2">
+        <h2 className="text-2xl font-bold text-stone-900" style={{fontFamily: 'Manrope, sans-serif'}}>
           Selecione a Espécie
         </h2>
-        <p className="text-base text-stone-600">Escolha entre canídeos ou felinos silvestres para iniciar o cálculo nutricional</p>
+        <p className="text-sm text-stone-600">Escolha para iniciar o cálculo nutricional</p>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-8">
+      <div className="space-y-4">
         <Card
-          className="cursor-pointer group relative overflow-hidden rounded-2xl border-2 border-transparent hover:border-amber-500 transition-all duration-300 hover:shadow-2xl"
+          className="cursor-pointer group relative overflow-hidden rounded-2xl border-2 border-transparent active:scale-[0.98] transition-all shadow-lg"
           onClick={() => onSelect('canid')}
           data-testid="species-canid-card"
         >
-          <div className="relative h-80 overflow-hidden">
+          <div className="relative h-56 overflow-hidden">
             <img
               src="https://images.pexels.com/photos/682361/pexels-photo-682361.jpeg"
               alt="Canídeo Silvestre"
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+              className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-900/90 via-stone-900/50 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-6">
-              <h3 className="text-3xl font-bold text-white mb-2" style={{fontFamily: 'Manrope, sans-serif'}}>Canídeos</h3>
-              <p className="text-stone-200 text-sm mb-4">Dieta mista: proteína animal + frutas</p>
-              <div className="flex items-center text-amber-400 font-semibold">
-                <span>Selecionar</span>
-                <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-2 transition-transform" />
+            <div className="absolute inset-0 bg-gradient-to-t from-stone-900/95 via-stone-900/60 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 right-0 p-5">
+              <h3 className="text-2xl font-bold text-white mb-2" style={{fontFamily: 'Manrope, sans-serif'}}>Canídeos</h3>
+              <p className="text-stone-200 text-sm mb-3">Dieta mista: proteína animal + frutas</p>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center text-amber-400 font-semibold">
+                  <span>Selecionar</span>
+                  <ChevronRight className="w-5 h-5 ml-1" />
+                </div>
               </div>
             </div>
           </div>
         </Card>
 
         <Card
-          className="cursor-pointer group relative overflow-hidden rounded-2xl border-2 border-transparent hover:border-amber-500 transition-all duration-300 hover:shadow-2xl"
+          className="cursor-pointer group relative overflow-hidden rounded-2xl border-2 border-transparent active:scale-[0.98] transition-all shadow-lg"
           onClick={() => onSelect('felid')}
           data-testid="species-felid-card"
         >
-          <div className="relative h-80 overflow-hidden">
+          <div className="relative h-56 overflow-hidden">
             <img
               src="https://images.unsplash.com/photo-1759427596880-e0d310dc865e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzOTB8MHwxfHNlYXJjaHwyfHx3aWxkJTIwamFndWFyJTIwcG9ydHJhaXQlMjBuYXR1cmV8ZW58MHx8fHwxNzY5NzA1ODQzfDA&ixlib=rb-4.1.0&q=85"
               alt="Felino Silvestre"
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+              className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-900/90 via-stone-900/50 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-6">
-              <h3 className="text-3xl font-bold text-white mb-2" style={{fontFamily: 'Manrope, sans-serif'}}>Felinos</h3>
-              <p className="text-stone-200 text-sm mb-4">Carnívoros estritos: apenas proteína animal</p>
-              <div className="flex items-center text-amber-400 font-semibold">
-                <span>Selecionar</span>
-                <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-2 transition-transform" />
+            <div className="absolute inset-0 bg-gradient-to-t from-stone-900/95 via-stone-900/60 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 right-0 p-5">
+              <h3 className="text-2xl font-bold text-white mb-2" style={{fontFamily: 'Manrope, sans-serif'}}>Felinos</h3>
+              <p className="text-stone-200 text-sm mb-3">Carnívoros estritos: apenas proteína</p>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center text-amber-400 font-semibold">
+                  <span>Selecionar</span>
+                  <ChevronRight className="w-5 h-5 ml-1" />
+                </div>
               </div>
             </div>
           </div>
@@ -340,222 +336,267 @@ function DataInput({
   onRemoveFood,
   onAmountChange,
   onCalculate,
-  isCalculating
+  isCalculating,
+  onBack
 }) {
   const speciesName = species === 'canid' ? 'Canídeo' : 'Felino';
   const proteins = availableFoods.filter(f => f.category === 'protein');
   const fruits = availableFoods.filter(f => f.category === 'fruit');
   const supplements = availableFoods.filter(f => f.category === 'supplement');
+  const [showFoodSelector, setShowFoodSelector] = useState(false);
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-8">
-        <h2 className="text-3xl md:text-4xl font-bold text-stone-900 mb-2" style={{fontFamily: 'Manrope, sans-serif'}}>
+    <div className="px-4 py-6 space-y-6">
+      {/* Back button */}
+      <Button
+        onClick={onBack}
+        variant="ghost"
+        size="sm"
+        className="text-stone-600 -ml-2"
+      >
+        <ChevronLeft className="w-4 h-4 mr-1" /> Voltar
+      </Button>
+
+      <div className="space-y-1">
+        <h2 className="text-2xl font-bold text-stone-900" style={{fontFamily: 'Manrope, sans-serif'}}>
           Dados do {speciesName}
         </h2>
-        <p className="text-stone-600">Preencha as informações e selecione os alimentos</p>
+        <p className="text-sm text-stone-600">Preencha as informações</p>
       </div>
 
-      <div className="space-y-6">
-        {/* Animal Data Card */}
-        <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-          <h3 className="text-xl font-semibold text-stone-800 mb-6 flex items-center gap-2">
-            <Scale className="w-5 h-5 text-amber-600" />
-            Informações do Animal
-          </h3>
-          
-          <div className="grid md:grid-cols-3 gap-6">
-            <div>
-              <Label htmlFor="weight" className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2 block">
-                Peso (kg)
-              </Label>
-              <Input
-                id="weight"
-                type="number"
-                step="0.1"
-                min="0"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                placeholder="Ex: 25.5"
-                className="bg-white border border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-lg"
-                data-testid="weight-input"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="life-stage" className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2 block">
-                Fase de Vida
-              </Label>
-              <Select value={lifeStage} onValueChange={setLifeStage}>
-                <SelectTrigger
-                  id="life-stage"
-                  className="bg-white border border-stone-200 focus:border-amber-500"
-                  data-testid="life-stage-select"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="puppy">Filhote/Crescimento</SelectItem>
-                  <SelectItem value="adult">Adulto</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="activity" className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2 block">
-                Nível de Atividade
-              </Label>
-              <Select value={activityLevel} onValueChange={setActivityLevel}>
-                <SelectTrigger
-                  id="activity"
-                  className="bg-white border border-stone-200 focus:border-amber-500"
-                  data-testid="activity-level-select"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Pouco Ativo</SelectItem>
-                  <SelectItem value="moderate">Moderado</SelectItem>
-                  <SelectItem value="active">Muito Ativo</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+      {/* Animal Data Card */}
+      <Card className="bg-white border border-stone-200 rounded-2xl shadow-sm p-5">
+        <h3 className="text-base font-semibold text-stone-800 mb-4 flex items-center gap-2">
+          <Scale className="w-5 h-5 text-amber-600" />
+          Informações do Animal
+        </h3>
+        
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="weight" className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2 block">
+              Peso (kg)
+            </Label>
+            <Input
+              id="weight"
+              type="number"
+              step="0.1"
+              min="0"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder="Ex: 25.5"
+              className="h-12 text-base bg-white border-2 border-stone-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl"
+              data-testid="weight-input"
+            />
           </div>
-        </Card>
 
-        {/* Food Selection Card */}
-        <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-          <h3 className="text-xl font-semibold text-stone-800 mb-6 flex items-center gap-2">
+          <div>
+            <Label htmlFor="life-stage" className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2 block">
+              Fase de Vida
+            </Label>
+            <Select value={lifeStage} onValueChange={setLifeStage}>
+              <SelectTrigger
+                id="life-stage"
+                className="h-12 text-base bg-white border-2 border-stone-200 focus:border-amber-500 rounded-xl"
+                data-testid="life-stage-select"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="puppy">Filhote/Crescimento</SelectItem>
+                <SelectItem value="adult">Adulto</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="activity" className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2 block">
+              Nível de Atividade
+            </Label>
+            <Select value={activityLevel} onValueChange={setActivityLevel}>
+              <SelectTrigger
+                id="activity"
+                className="h-12 text-base bg-white border-2 border-stone-200 focus:border-amber-500 rounded-xl"
+                data-testid="activity-level-select"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="low">Pouco Ativo</SelectItem>
+                <SelectItem value="moderate">Moderado</SelectItem>
+                <SelectItem value="active">Muito Ativo</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </Card>
+
+      {/* Selected Foods */}
+      <Card className="bg-white border border-stone-200 rounded-2xl shadow-sm p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-semibold text-stone-800 flex items-center gap-2">
             <Utensils className="w-5 h-5 text-amber-600" />
-            Seleção de Alimentos
+            Alimentos ({selectedFoods.length})
           </h3>
-
-          {/* Proteins */}
-          <div className="mb-6">
-            <h4 className="text-sm font-bold text-stone-700 mb-3 uppercase tracking-wider">Proteínas</h4>
-            <div className="grid md:grid-cols-2 gap-3">
-              {proteins.map(food => (
-                <Button
-                  key={food.id}
-                  onClick={() => onAddFood(food.id)}
-                  variant="outline"
-                  className="justify-start text-left h-auto py-3 border-stone-200 hover:border-amber-500 hover:bg-amber-50 transition-all"
-                  data-testid={`add-food-${food.id}`}
-                >
-                  <div className="flex-1">
-                    <div className="font-medium text-stone-900">{food.name}</div>
-                    <div className="text-xs text-stone-500">{food.kcal_per_100g} kcal/100g</div>
-                  </div>
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Fruits (only for canids) */}
-          {species === 'canid' && fruits.length > 0 && (
-            <div className="mb-6">
-              <h4 className="text-sm font-bold text-stone-700 mb-3 uppercase tracking-wider">Frutas</h4>
-              <div className="grid md:grid-cols-2 gap-3">
-                {fruits.map(food => (
-                  <Button
-                    key={food.id}
-                    onClick={() => onAddFood(food.id)}
-                    variant="outline"
-                    className="justify-start text-left h-auto py-3 border-stone-200 hover:border-amber-500 hover:bg-amber-50 transition-all"
-                    data-testid={`add-food-${food.id}`}
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium text-stone-900">{food.name}</div>
-                      <div className="text-xs text-stone-500">{food.kcal_per_100g} kcal/100g</div>
-                    </div>
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Supplements */}
-          {supplements.length > 0 && (
-            <div>
-              <h4 className="text-sm font-bold text-stone-700 mb-3 uppercase tracking-wider">Suplementos</h4>
-              <div className="grid md:grid-cols-2 gap-3">
-                {supplements.map(food => (
-                  <Button
-                    key={food.id}
-                    onClick={() => onAddFood(food.id)}
-                    variant="outline"
-                    className="justify-start text-left h-auto py-3 border-stone-200 hover:border-amber-500 hover:bg-amber-50 transition-all"
-                    data-testid={`add-food-${food.id}`}
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium text-stone-900">{food.name}</div>
-                      <div className="text-xs text-stone-500">{food.kcal_per_gram} kcal/g</div>
-                    </div>
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-        </Card>
-
-        {/* Selected Foods */}
-        {selectedFoods.length > 0 && (
-          <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-            <h3 className="text-xl font-semibold text-stone-800 mb-6">Alimentos Selecionados</h3>
-            <div className="space-y-4">
-              {selectedFoods.map(food => (
-                <div key={food.food_id} className="flex items-center gap-4 p-4 bg-stone-50 rounded-lg" data-testid={`selected-food-${food.food_id}`}>
-                  <div className="flex-1">
-                    <div className="font-medium text-stone-900">{food.food_name}</div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Input
-                      type="number"
-                      step="1"
-                      min="0"
-                      value={food.amount_grams}
-                      onChange={(e) => onAmountChange(food.food_id, e.target.value)}
-                      className="w-24 text-center"
-                      data-testid={`amount-input-${food.food_id}`}
-                    />
-                    <span className="text-sm text-stone-500">gramas</span>
-                    <Button
-                      onClick={() => onRemoveFood(food.food_id)}
-                      variant="ghost"
-                      size="sm"
-                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                      data-testid={`remove-food-${food.food_id}`}
-                    >
-                      Remover
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        )}
-
-        {/* Calculate Button */}
-        <div className="flex justify-center pt-4">
           <Button
-            onClick={onCalculate}
-            disabled={isCalculating || !weight || selectedFoods.length === 0}
-            className="bg-stone-900 text-stone-50 hover:bg-stone-800 shadow-lg rounded-lg px-8 py-6 text-lg font-semibold transition-all hover:shadow-xl active:scale-95"
-            data-testid="calculate-button"
+            onClick={() => setShowFoodSelector(true)}
+            size="sm"
+            className="bg-amber-600 hover:bg-amber-700 text-white h-9 px-4 rounded-lg shadow-sm"
           >
-            <Calculator className="w-5 h-5 mr-2" />
-            {isCalculating ? 'Calculando...' : 'Calcular Necessidades Nutricionais'}
+            <Plus className="w-4 h-4 mr-1" /> Adicionar
           </Button>
         </div>
-      </div>
+
+        {selectedFoods.length === 0 ? (
+          <div className="text-center py-8 text-stone-400">
+            <Utensils className="w-12 h-12 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">Nenhum alimento selecionado</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {selectedFoods.map(food => (
+              <div key={food.food_id} className="p-4 bg-stone-50 rounded-xl border border-stone-200" data-testid={`selected-food-${food.food_id}`}>
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <div className="font-medium text-stone-900 text-sm">{food.food_name}</div>
+                  </div>
+                  <Button
+                    onClick={() => onRemoveFood(food.food_id)}
+                    variant="ghost"
+                    size="sm"
+                    className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 -mr-2 -mt-2"
+                    data-testid={`remove-food-${food.food_id}`}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={food.amount_grams}
+                    onChange={(e) => onAmountChange(food.food_id, e.target.value)}
+                    className="text-center h-10 text-base font-semibold"
+                    data-testid={`amount-input-${food.food_id}`}
+                  />
+                  <span className="text-sm text-stone-500 whitespace-nowrap">gramas</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Calculate Button */}
+      <Button
+        onClick={onCalculate}
+        disabled={isCalculating || !weight || selectedFoods.length === 0}
+        className="w-full bg-stone-900 text-white hover:bg-stone-800 h-14 text-base font-semibold rounded-2xl shadow-lg active:scale-[0.98] transition-all"
+        data-testid="calculate-button"
+      >
+        <Calculator className="w-5 h-5 mr-2" />
+        {isCalculating ? 'Calculando...' : 'Calcular Nutrição'}
+      </Button>
+
+      {/* Food Selector Modal */}
+      {showFoodSelector && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end" onClick={() => setShowFoodSelector(false)}>
+          <div className="bg-white w-full rounded-t-3xl max-h-[85vh] overflow-y-auto pb-safe" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b border-stone-200 px-5 py-4 rounded-t-3xl">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-stone-900">Adicionar Alimento</h3>
+                <Button
+                  onClick={() => setShowFoodSelector(false)}
+                  variant="ghost"
+                  size="sm"
+                  className="-mr-2"
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-6">
+              {/* Proteins */}
+              <div>
+                <h4 className="text-sm font-bold text-stone-700 mb-3 uppercase tracking-wider">Proteínas</h4>
+                <div className="space-y-2">
+                  {proteins.map(food => (
+                    <button
+                      key={food.id}
+                      onClick={() => {
+                        onAddFood(food.id);
+                        setShowFoodSelector(false);
+                      }}
+                      className="w-full text-left p-4 bg-white border-2 border-stone-200 hover:border-amber-500 hover:bg-amber-50 rounded-xl transition-all active:scale-[0.98]"
+                      data-testid={`add-food-${food.id}`}
+                    >
+                      <div className="font-medium text-stone-900">{food.name}</div>
+                      <div className="text-xs text-stone-500 mt-1">{food.kcal_per_100g} kcal/100g</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Fruits */}
+              {species === 'canid' && fruits.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-bold text-stone-700 mb-3 uppercase tracking-wider">Frutas</h4>
+                  <div className="space-y-2">
+                    {fruits.map(food => (
+                      <button
+                        key={food.id}
+                        onClick={() => {
+                          onAddFood(food.id);
+                          setShowFoodSelector(false);
+                        }}
+                        className="w-full text-left p-4 bg-white border-2 border-stone-200 hover:border-amber-500 hover:bg-amber-50 rounded-xl transition-all active:scale-[0.98]"
+                        data-testid={`add-food-${food.id}`}
+                      >
+                        <div className="font-medium text-stone-900">{food.name}</div>
+                        <div className="text-xs text-stone-500 mt-1">{food.kcal_per_100g} kcal/100g</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Supplements */}
+              {supplements.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-bold text-stone-700 mb-3 uppercase tracking-wider">Suplementos</h4>
+                  <div className="space-y-2">
+                    {supplements.map(food => (
+                      <button
+                        key={food.id}
+                        onClick={() => {
+                          onAddFood(food.id);
+                          setShowFoodSelector(false);
+                        }}
+                        className="w-full text-left p-4 bg-white border-2 border-stone-200 hover:border-amber-500 hover:bg-amber-50 rounded-xl transition-all active:scale-[0.98]"
+                        data-testid={`add-food-${food.id}`}
+                      >
+                        <div className="font-medium text-stone-900">{food.name}</div>
+                        <div className="text-xs text-stone-500 mt-1">{food.kcal_per_gram} kcal/g</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function ResultsDashboard({ species, weight, lifeStage, activityLevel, results, onBack, onPercentageChange, adjustmentMode, setAdjustmentMode }) {
+function ResultsDashboard({ species, weight, lifeStage, activityLevel, results, onBack, onPercentageChange, showAdjustment, setShowAdjustment }) {
   const speciesName = species === 'canid' ? 'Canídeo' : 'Felino';
   const balanceColor = results.balance_status === 'adequate' ? 'text-emerald-700' : 
                        results.balance_status === 'deficit' ? 'text-amber-700' : 'text-rose-700';
+  const balanceBg = results.balance_status === 'adequate' ? 'bg-emerald-100' : 
+                    results.balance_status === 'deficit' ? 'bg-amber-100' : 'bg-rose-100';
   const balanceIcon = results.balance_status === 'adequate' ? CheckCircle2 : 
                       results.balance_status === 'deficit' ? TrendingUp : TrendingDown;
   const BalanceIcon = balanceIcon;
@@ -566,211 +607,238 @@ function ResultsDashboard({ species, weight, lifeStage, activityLevel, results, 
     kcal: food.kcal_provided
   }));
 
+  const [showTechnicalReport, setShowTechnicalReport] = useState(false);
+
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-8">
-        <Button
-          onClick={onBack}
-          variant="ghost"
-          className="mb-4 text-stone-600 hover:text-stone-900"
-          data-testid="back-button"
-        >
-          ← Voltar aos Dados
-        </Button>
-        <h2 className="text-3xl md:text-4xl font-bold text-stone-900 mb-2" style={{fontFamily: 'Manrope, sans-serif'}}>
-          Resultados da Análise Nutricional
+    <div className="px-4 py-6 space-y-6">
+      {/* Back button */}
+      <Button
+        onClick={onBack}
+        variant="ghost"
+        size="sm"
+        className="text-stone-600 -ml-2"
+        data-testid="back-button"
+      >
+        <ChevronLeft className="w-4 h-4 mr-1" /> Editar Dados
+      </Button>
+
+      <div className="space-y-1">
+        <h2 className="text-2xl font-bold text-stone-900" style={{fontFamily: 'Manrope, sans-serif'}}>
+          Resultados
         </h2>
-        <p className="text-stone-600">{speciesName} • {weight} kg • {lifeStage === 'puppy' ? 'Filhote' : 'Adulto'}</p>
+        <p className="text-sm text-stone-600">{speciesName} • {weight} kg • {lifeStage === 'puppy' ? 'Filhote' : 'Adulto'}</p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6 mb-8">
-        {/* RER Card */}
-        <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="bg-amber-100 p-2 rounded-lg">
-              <Activity className="w-5 h-5 text-amber-600" />
+      {/* Energy Cards */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="bg-white border border-stone-200 rounded-2xl shadow-sm p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="bg-amber-100 p-1.5 rounded-lg">
+              <Activity className="w-4 h-4 text-amber-600" />
             </div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">RER</h3>
           </div>
-          <div className="text-3xl md:text-4xl font-mono font-bold text-amber-700" data-testid="rer-value">
-            {results.rer.toFixed(1)}
+          <div className="text-2xl font-mono font-bold text-amber-700" data-testid="rer-value">
+            {results.rer.toFixed(0)}
           </div>
-          <p className="text-xs text-stone-500 mt-1">kcal/dia (repouso)</p>
+          <p className="text-[10px] text-stone-500 mt-1 uppercase tracking-wider">RER kcal</p>
         </Card>
 
-        {/* MER Card */}
-        <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="bg-amber-100 p-2 rounded-lg">
-              <TrendingUp className="w-5 h-5 text-amber-600" />
+        <Card className="bg-white border border-stone-200 rounded-2xl shadow-sm p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="bg-amber-100 p-1.5 rounded-lg">
+              <TrendingUp className="w-4 h-4 text-amber-600" />
             </div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">MER</h3>
           </div>
-          <div className="text-3xl md:text-4xl font-mono font-bold text-amber-700" data-testid="mer-value">
-            {results.mer.toFixed(1)}
+          <div className="text-2xl font-mono font-bold text-amber-700" data-testid="mer-value">
+            {results.mer.toFixed(0)}
           </div>
-          <p className="text-xs text-stone-500 mt-1">kcal/dia (manutenção)</p>
+          <p className="text-[10px] text-stone-500 mt-1 uppercase tracking-wider">MER kcal</p>
         </Card>
 
-        {/* Intake Card */}
-        <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="bg-amber-100 p-2 rounded-lg">
-              <Utensils className="w-5 h-5 text-amber-600" />
+        <Card className="bg-white border border-stone-200 rounded-2xl shadow-sm p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="bg-amber-100 p-1.5 rounded-lg">
+              <Utensils className="w-4 h-4 text-amber-600" />
             </div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">Ingestão</h3>
           </div>
-          <div className="text-3xl md:text-4xl font-mono font-bold text-amber-700" data-testid="intake-value">
-            {results.total_kcal_intake.toFixed(1)}
+          <div className="text-2xl font-mono font-bold text-amber-700" data-testid="intake-value">
+            {results.total_kcal_intake.toFixed(0)}
           </div>
-          <p className="text-xs text-stone-500 mt-1">kcal/dia</p>
+          <p className="text-[10px] text-stone-500 mt-1 uppercase tracking-wider">Ingestão</p>
         </Card>
       </div>
 
       {/* Balance Status */}
-      <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6 mb-8">
-        <div className="flex items-start gap-4">
-          <div className={`p-3 rounded-lg ${
-            results.balance_status === 'adequate' ? 'bg-emerald-100' :
-            results.balance_status === 'deficit' ? 'bg-amber-100' : 'bg-rose-100'
-          }`}>
+      <Card className={`${balanceBg} border-2 ${balanceColor.replace('text-', 'border-')} rounded-2xl shadow-sm p-5`}>
+        <div className="flex items-start gap-3">
+          <div className="p-2 bg-white/70 rounded-xl">
             <BalanceIcon className={`w-6 h-6 ${balanceColor}`} />
           </div>
           <div className="flex-1">
-            <h3 className="text-xl font-semibold text-stone-800 mb-2">
-              Balanço Energético: <span className={balanceColor}>{results.balance_percentage >= 0 ? '+' : ''}{results.balance_percentage.toFixed(1)}%</span>
+            <h3 className="text-lg font-semibold text-stone-800 mb-1">
+              <span className={balanceColor}>{results.balance_percentage >= 0 ? '+' : ''}{results.balance_percentage.toFixed(1)}%</span>
             </h3>
-            <p className="text-stone-600" data-testid="balance-suggestion">{results.adjustment_suggestion}</p>
+            <p className="text-sm text-stone-700" data-testid="balance-suggestion">{results.adjustment_suggestion}</p>
           </div>
         </div>
       </Card>
 
-      {/* Charts and Details */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Pie Chart */}
-        <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-          <h3 className="text-xl font-semibold text-stone-800 mb-6">Distribuição Calórica</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={chartData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={(entry) => `${entry.name}: ${entry.value.toFixed(1)}%`}
-                outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
-              >
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </Card>
-
-        {/* Food Breakdown */}
-        <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-semibold text-stone-800">Detalhamento por Alimento</h3>
-            <Button
-              onClick={() => setAdjustmentMode(!adjustmentMode)}
-              variant="outline"
-              size="sm"
-              className="text-xs"
-              data-testid="toggle-adjustment-mode"
+      {/* Chart */}
+      <Card className="bg-white border border-stone-200 rounded-2xl shadow-sm p-5">
+        <h3 className="text-base font-semibold text-stone-800 mb-4">Distribuição Calórica</h3>
+        <ResponsiveContainer width="100%" height={200}>
+          <PieChart>
+            <Pie
+              data={chartData}
+              cx="50%"
+              cy="50%"
+              outerRadius={80}
+              fill="#8884d8"
+              dataKey="value"
+              label={(entry) => `${entry.value.toFixed(0)}%`}
             >
-              {adjustmentMode ? 'Bloquear' : 'Ajustar %'}
-            </Button>
-          </div>
-          <div className="space-y-4">
-            {results.foods_breakdown.map((food, idx) => (
-              <div key={food.food_id} className="space-y-2" data-testid={`food-breakdown-${food.food_id}`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-stone-900 text-sm">{food.food_name}</span>
-                  <span className="text-xs text-stone-500">{food.amount_grams.toFixed(1)}g</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 bg-stone-100 rounded-full h-2 overflow-hidden">
-                    <div 
-                      className="h-full bg-amber-600 transition-all duration-300"
-                      style={{ width: `${food.percentage}%` }}
-                    ></div>
-                  </div>
-                  <span className="text-sm font-mono font-bold text-amber-700 w-12 text-right">
-                    {food.percentage.toFixed(1)}%
-                  </span>
-                </div>
-                <div className="text-xs text-stone-500">
-                  {food.kcal_provided.toFixed(1)} kcal
-                </div>
-                {adjustmentMode && (
-                  <div className="pt-2">
-                    <Slider
-                      value={[food.percentage]}
-                      onValueChange={(value) => onPercentageChange(idx, value[0])}
-                      max={100}
-                      step={1}
-                      className="accent-amber-600"
-                      data-testid={`percentage-slider-${food.food_id}`}
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      {/* Technical Report */}
-      <Card className="bg-white border border-stone-200 rounded-xl shadow-sm p-6 mt-6">
-        <h3 className="text-xl font-semibold text-stone-800 mb-6 flex items-center gap-2">
-          <Calculator className="w-5 h-5 text-amber-600" />
-          Relatório Técnico Detalhado
-        </h3>
-        <div className="space-y-4 text-sm font-mono text-stone-700">
-          <div className="grid md:grid-cols-2 gap-4">
-            <div>
-              <strong>Espécie:</strong> {speciesName}
-            </div>
-            <div>
-              <strong>Peso:</strong> {weight} kg
-            </div>
-            <div>
-              <strong>Fase de Vida:</strong> {lifeStage === 'puppy' ? 'Filhote/Crescimento' : 'Adulto'}
-            </div>
-            <div>
-              <strong>Nível de Atividade:</strong> {activityLevel === 'low' ? 'Pouco Ativo' : activityLevel === 'moderate' ? 'Moderado' : 'Muito Ativo'}
-            </div>
-          </div>
-          <hr className="border-stone-200" />
-          <div>
-            <strong>RER (70 × peso^0.75):</strong> {results.rer.toFixed(2)} kcal/dia
-          </div>
-          <div>
-            <strong>MER (RER × fator):</strong> {results.mer.toFixed(2)} kcal/dia
-          </div>
-          <div>
-            <strong>Ingestão Total:</strong> {results.total_kcal_intake.toFixed(2)} kcal/dia
-          </div>
-          <div>
-            <strong>Balanço Energético:</strong> {results.energy_balance >= 0 ? '+' : ''}{results.energy_balance.toFixed(2)} kcal/dia ({results.balance_percentage >= 0 ? '+' : ''}{results.balance_percentage.toFixed(2)}%)
-          </div>
-          <hr className="border-stone-200" />
-          <div>
-            <strong>Alimentos:</strong>
-            <ul className="list-disc list-inside mt-2 space-y-1">
-              {results.foods_breakdown.map(food => (
-                <li key={food.food_id}>
-                  {food.food_name}: {food.amount_grams.toFixed(1)}g = {food.kcal_provided.toFixed(1)} kcal ({food.percentage.toFixed(1)}%)
-                </li>
+              {chartData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
               ))}
-            </ul>
-          </div>
+            </Pie>
+            <Tooltip />
+          </PieChart>
+        </ResponsiveContainer>
+      </Card>
+
+      {/* Food Breakdown */}
+      <Card className="bg-white border border-stone-200 rounded-2xl shadow-sm p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-semibold text-stone-800">Detalhamento</h3>
+          <Button
+            onClick={() => setShowAdjustment(!showAdjustment)}
+            variant="outline"
+            size="sm"
+            className="text-xs h-8"
+            data-testid="toggle-adjustment-mode"
+          >
+            {showAdjustment ? 'Bloquear' : 'Ajustar %'}
+          </Button>
+        </div>
+        <div className="space-y-4">
+          {results.foods_breakdown.map((food, idx) => (
+            <div key={food.food_id} className="space-y-2" data-testid={`food-breakdown-${food.food_id}`}>
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-stone-900 text-sm">{food.food_name}</span>
+                <span className="text-xs text-stone-500">{food.amount_grams.toFixed(1)}g</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 bg-stone-100 rounded-full h-2 overflow-hidden">
+                  <div 
+                    className="h-full bg-amber-600 transition-all duration-300"
+                    style={{ width: `${food.percentage}%` }}
+                  ></div>
+                </div>
+                <span className="text-sm font-mono font-bold text-amber-700 w-12 text-right">
+                  {food.percentage.toFixed(0)}%
+                </span>
+              </div>
+              <div className="text-xs text-stone-500">
+                {food.kcal_provided.toFixed(1)} kcal
+              </div>
+              {showAdjustment && (
+                <div className="pt-2">
+                  <Slider
+                    value={[food.percentage]}
+                    onValueChange={(value) => onPercentageChange(idx, value[0])}
+                    max={100}
+                    step={1}
+                    className="accent-amber-600"
+                    data-testid={`percentage-slider-${food.food_id}`}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </Card>
+
+      {/* Technical Report Button */}
+      <Button
+        onClick={() => setShowTechnicalReport(true)}
+        variant="outline"
+        className="w-full h-12 text-sm font-medium border-2 border-stone-300 rounded-2xl"
+      >
+        <Info className="w-4 h-4 mr-2" />
+        Ver Relatório Técnico Completo
+      </Button>
+
+      {/* Technical Report Modal */}
+      {showTechnicalReport && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end" onClick={() => setShowTechnicalReport(false)}>
+          <div className="bg-white w-full rounded-t-3xl max-h-[85vh] overflow-y-auto pb-safe" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b border-stone-200 px-5 py-4 rounded-t-3xl">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-stone-900">Relatório Técnico</h3>
+                <Button
+                  onClick={() => setShowTechnicalReport(false)}
+                  variant="ghost"
+                  size="sm"
+                  className="-mr-2"
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-4 text-sm font-mono text-stone-700">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <strong className="block text-stone-900">Espécie:</strong>
+                  {speciesName}
+                </div>
+                <div>
+                  <strong className="block text-stone-900">Peso:</strong>
+                  {weight} kg
+                </div>
+                <div>
+                  <strong className="block text-stone-900">Fase:</strong>
+                  {lifeStage === 'puppy' ? 'Filhote' : 'Adulto'}
+                </div>
+                <div>
+                  <strong className="block text-stone-900">Atividade:</strong>
+                  {activityLevel === 'low' ? 'Baixa' : activityLevel === 'moderate' ? 'Moderada' : 'Alta'}
+                </div>
+              </div>
+              <hr className="border-stone-200" />
+              <div className="space-y-2">
+                <div>
+                  <strong className="block text-stone-900">RER (70 × peso^0.75):</strong>
+                  {results.rer.toFixed(2)} kcal/dia
+                </div>
+                <div>
+                  <strong className="block text-stone-900">MER (RER × fator):</strong>
+                  {results.mer.toFixed(2)} kcal/dia
+                </div>
+                <div>
+                  <strong className="block text-stone-900">Ingestão Total:</strong>
+                  {results.total_kcal_intake.toFixed(2)} kcal/dia
+                </div>
+                <div>
+                  <strong className="block text-stone-900">Balanço:</strong>
+                  {results.energy_balance >= 0 ? '+' : ''}{results.energy_balance.toFixed(2)} kcal/dia ({results.balance_percentage >= 0 ? '+' : ''}{results.balance_percentage.toFixed(2)}%)
+                </div>
+              </div>
+              <hr className="border-stone-200" />
+              <div>
+                <strong className="block text-stone-900 mb-2">Alimentos:</strong>
+                <ul className="space-y-1 text-xs">
+                  {results.foods_breakdown.map(food => (
+                    <li key={food.food_id} className="pl-2 border-l-2 border-amber-600">
+                      {food.food_name}: {food.amount_grams.toFixed(1)}g = {food.kcal_provided.toFixed(1)} kcal ({food.percentage.toFixed(1)}%)
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
