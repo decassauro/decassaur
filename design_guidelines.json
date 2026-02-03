@@ -1,0 +1,182 @@
+{
+  "identity": {
+    "persona": "E1",
+    "role": "Creative Designer",
+    "philosophy": "Fusion over Imitation. Emotion First. Content is King."
+  },
+  "project_info": {
+    "name": "Tamanduá Nutri (Internal Zoo Tool)",
+    "description": "Nutritional management app for anteaters (Tamanduás/Pilosa).",
+    "platform": "Mobile Web App (PWA style)",
+    "theme": "Dark Mode (Mandatory)",
+    "language": "pt-BR"
+  },
+  "design_system": {
+    "colors": {
+      "palette_name": "Nocturnal Earth",
+      "mode": "dark",
+      "base": {
+        "background": "hsl(240 10% 3.9%)",
+        "foreground": "hsl(0 0% 98%)",
+        "card": "hsl(240 10% 6%)",
+        "card_foreground": "hsl(0 0% 98%)",
+        "popover": "hsl(240 10% 3.9%)",
+        "popover_foreground": "hsl(0 0% 98%)",
+        "border": "hsl(240 3.7% 15.9%)",
+        "input": "hsl(240 3.7% 15.9%)"
+      },
+      "brand": {
+        "primary": "hsl(24 95% 53%)",
+        "primary_foreground": "hsl(0 0% 9%)",
+        "secondary": "hsl(142 70% 45%)",
+        "secondary_foreground": "hsl(0 0% 9%)",
+        "accent": "hsl(240 4% 16%)",
+        "accent_foreground": "hsl(0 0% 98%)",
+        "destructive": "hsl(0 84% 60%)",
+        "destructive_foreground": "hsl(0 0% 98%)",
+        "ring": "hsl(24 95% 53%)"
+      },
+      "chart": {
+        "1": "hsl(24 95% 53%)",
+        "2": "hsl(142 70% 45%)",
+        "3": "hsl(280 65% 60%)",
+        "4": "hsl(43 74% 66%)",
+        "5": "hsl(27 87% 67%)"
+      }
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Chivo, sans-serif",
+        "body": "Manrope, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-4xl font-bold tracking-tight",
+        "h2": "text-3xl font-semibold tracking-tight",
+        "h3": "text-2xl font-semibold",
+        "p": "text-base leading-relaxed text-muted-foreground",
+        "small": "text-sm font-medium leading-none"
+      }
+    },
+    "spacing": {
+      "container_padding": "p-6 md:p-8",
+      "section_gap": "gap-8",
+      "element_gap": "gap-4"
+    },
+    "radius": {
+      "default": "0.75rem",
+      "sm": "0.5rem",
+      "lg": "1rem"
+    },
+    "visual_enhancers": {
+      "glassmorphism": "bg-black/40 backdrop-blur-xl border-white/10 shadow-2xl",
+      "neon_glow": "shadow-[0_0_20px_-5px_rgba(249,115,22,0.3)]",
+      "texture": "bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20"
+    }
+  },
+  "assets": {
+    "images": {
+      "hero_anteater": {
+        "url": "https://images.unsplash.com/photo-1723587202464-7bd1da7f16f2?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Tamanduá bandeira em habitat natural",
+        "usage": "Dashboard Hero / Login Screen"
+      },
+      "feeding_context": {
+        "url": "https://images.unsplash.com/photo-1762783646219-82dde992af03?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Zookeeper feeding animal",
+        "usage": "Diet Planning Section Background"
+      },
+      "texture_dark": {
+        "url": "https://images.unsplash.com/photo-1686715458898-1955478650ec?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "alt": "Dark sand texture",
+        "usage": "App Background Texture"
+      }
+    },
+    "icons": {
+      "library": "lucide-react",
+      "preferred": ["Calculator", "Utensils", "History", "PawPrint", "AlertTriangle", "Droplets", "Scale"]
+    }
+  },
+  "components": {
+    "shadcn_required": [
+      "card",
+      "button",
+      "input",
+      "label",
+      "select",
+      "slider",
+      "switch",
+      "tabs",
+      "dialog",
+      "alert",
+      "progress",
+      "table",
+      "scroll-area",
+      "separator",
+      "badge",
+      "sonner"
+    ],
+    "custom_components": [
+      {
+        "name": "EnergyDistributor",
+        "description": "Slider group to allocate % of NED to different recipes. Must sum to 100%."
+      },
+      {
+        "name": "VolumeGauge",
+        "description": "Visual indicator of stomach capacity usage. Green < 25ml/kg, Yellow 25-40, Red > 50."
+      },
+      {
+        "name": "RecipeScaler",
+        "description": "Input for target volume/energy that auto-calculates ingredient weights."
+      }
+    ]
+  },
+  "app_logic": {
+    "formulas": {
+      "NED": "49 * (weight_kg ** 0.75) * activity_factor",
+      "stomach_capacity_min": "25 * weight_kg",
+      "stomach_capacity_max": "50 * weight_kg"
+    },
+    "constants": {
+      "activity_factors": [
+        {"label": "Adulto", "value": 1},
+        {"label": "Manutenção", "value": 2},
+        {"label": "Jovem/Doente", "value": 3}
+      ],
+      "ingredients": [
+        {"name": "Ração de Tamanduá", "kcal_per_g": 3.5},
+        {"name": "Ração de Gato", "kcal_per_g": 3.8},
+        {"name": "Leite de Cabra", "kcal_per_ml": 0.69},
+        {"name": "PetMilk", "kcal_per_g": 4.5},
+        {"name": "Água", "kcal_per_ml": 0}
+      ],
+      "recipes": [
+        {"name": "Sucedâneo", "base_ingredients": ["Leite de Cabra", "PetMilk"]},
+        {"name": "Papa de Tamanduá", "base_ingredients": ["Ração de Tamanduá", "Ração de Gato", "Água"]}
+      ]
+    }
+  },
+  "layout_strategy": {
+    "grid": "Mobile-first single column (grid-cols-1). Tablet/Desktop: Bento grid (grid-cols-1 md:grid-cols-3 gap-6).",
+    "navigation": "Bottom sticky tab bar for mobile. Sidebar for desktop.",
+    "alignment": "Left-aligned text for readability. Centered numbers for data emphasis."
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP: Install 'lucide-react', 'recharts', 'framer-motion', 'clsx', 'tailwind-merge' if missing.",
+    "2. THEME: Configure 'tailwind.config.js' with the 'Nocturnal Earth' palette provided in design_system.colors.",
+    "3. COMPONENTS: Use Shadcn UI components. Customize them to remove the default 'border-radius: 0.5rem' and use 'rounded-xl' or 'rounded-2xl' for a friendlier feel.",
+    "4. LOGIC: Implement the NED calculation exactly as specified: 49 * (weight ^ 0.75) * factor.",
+    "5. LANGUAGE: All UI text MUST be in Brazilian Portuguese (pt-BR).",
+    "6. DATA-TESTID: Add 'data-testid' to all inputs (e.g., 'weight-input', 'activity-selector') and buttons.",
+    "7. ALERTS: Implement the Volume Alert logic. If calculated volume > 50ml/kg, show a destructive alert.",
+    "8. HISTORY: Use localStorage to save 'calculation_history' array.",
+    "9. ANIMATION: Use framer-motion for smooth page transitions and number counting effects."
+  ],
+  "universal_guidelines": [
+    "Avoid generic centered layouts.",
+    "Use glassmorphism for overlays.",
+    "Ensure high contrast for text (WCAG AA).",
+    "Micro-interactions on all buttons.",
+    "No 'AI slop' aesthetics - keep it sharp and professional."
+  ]
+}
