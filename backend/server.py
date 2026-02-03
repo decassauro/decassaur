@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,67 +6,405 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import math
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Constants
+K_CONSTANT = 49
+BODY_TEMP = 35
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+ACTIVITY_FACTORS = {
+    "adulto": 1,
+    "manutencao": 2,
+    "jovem_doente": 3
+}
+
+# Fixed ingredient values (kcal per gram or ml)
+INGREDIENTS = {
+    "racao_tamandua": {"name": "Ração de Tamanduá", "kcal_per_100g": 324, "kcal_per_g": 3.24, "unit": "g"},
+    "racao_gato": {"name": "Ração de Gato", "kcal_per_100g": 373, "kcal_per_g": 3.73, "unit": "g"},
+    "leite_cabra": {"name": "Leite de Cabra (concentrado)", "kcal_per_100g": 530, "kcal_per_g": 5.30, "unit": "g"},
+    "petmilk": {"name": "PetMilk (concentrado)", "kcal_per_100g": 527.3, "kcal_per_g": 5.27, "unit": "g"},
+    "agua": {"name": "Água", "kcal_per_100g": 0, "kcal_per_g": 0, "unit": "ml"},
+    "leite_po": {"name": "Leite em pó", "kcal_per_100g": 500, "kcal_per_g": 5.0, "unit": "g"},
+    "creme_leite": {"name": "Creme de leite", "kcal_per_100g": 172, "kcal_per_g": 1.72, "unit": "g"},
+    "ovo_cru": {"name": "Ovo cru", "kcal_per_unit": 81, "unit": "un"},
+    "aminomix": {"name": "Aminomix", "kcal_per_100g": 0, "kcal_per_g": 0, "unit": "g"},
+    "banana": {"name": "Banana", "kcal_per_100g": 89, "kcal_per_g": 0.89, "unit": "g"},
+    "mamao": {"name": "Mamão", "kcal_per_100g": 43, "kcal_per_g": 0.43, "unit": "g"},
+    "beterraba": {"name": "Beterraba", "kcal_per_100g": 43, "kcal_per_g": 0.43, "unit": "g"},
+    "terra_cupim": {"name": "Terra de cupim", "kcal_per_100g": 0, "kcal_per_g": 0, "unit": "g"},
+    "coracao_bovino": {"name": "Coração bovino", "kcal_per_100g": 167, "kcal_per_g": 1.67, "unit": "g"},
+    "nutralife": {"name": "Nutralife", "kcal_per_100g": 600, "kcal_per_g": 6.0, "unit": "g"},
+}
+
+# Pre-registered recipes
+RECIPES = {
+    "sucedaneo": {
+        "id": "sucedaneo",
+        "name": "Sucedâneo (09/01/2026)",
+        "total_kcal": 1079,
+        "volume_ml": 700,
+        "ingredients": [
+            {"key": "agua", "quantity": 400, "unit": "ml", "kcal": 0},
+            {"key": "leite_po", "quantity": 150, "unit": "g", "kcal": 750},
+            {"key": "creme_leite", "quantity": 50, "unit": "g", "kcal": 86},
+            {"key": "ovo_cru", "quantity": 3, "unit": "un", "kcal": 243},
+            {"key": "aminomix", "quantity": 10, "unit": "g", "kcal": 0},
+        ]
+    },
+    "papa_tamandua": {
+        "id": "papa_tamandua",
+        "name": "Papa de Tamanduá (2025/391)",
+        "total_kcal": 1409,
+        "volume_ml": 1249,
+        "ingredients": [
+            {"key": "agua", "quantity": 600, "unit": "g", "kcal": 0},
+            {"key": "banana", "quantity": 200, "unit": "g", "kcal": 178},
+            {"key": "mamao", "quantity": 100, "unit": "g", "kcal": 43},
+            {"key": "beterraba", "quantity": 60, "unit": "g", "kcal": 26},
+            {"key": "racao_tamandua", "quantity": 150, "unit": "g", "kcal": 486},
+            {"key": "terra_cupim", "quantity": 30, "unit": "g", "kcal": 0},
+            {"key": "coracao_bovino", "quantity": 60, "unit": "g", "kcal": 100},
+            {"key": "ovo_cru", "quantity": 4, "unit": "un", "kcal": 312},
+            {"key": "nutralife", "quantity": 44, "unit": "g", "kcal": 264},
+            {"key": "aminomix", "quantity": 5, "unit": "g", "kcal": 0},
+        ]
+    }
+}
+
+# Models
+class AnimalCreate(BaseModel):
+    name: str
+    identifier: str
+    weight_kg: float
+    notes: Optional[str] = ""
+
+class Animal(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    name: str
+    identifier: str
+    weight_kg: float
+    notes: Optional[str] = ""
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class AnimalUpdate(BaseModel):
+    name: Optional[str] = None
+    identifier: Optional[str] = None
+    weight_kg: Optional[float] = None
+    notes: Optional[str] = None
 
-# Add your routes to the router instead of directly to app
+class CalculationCreate(BaseModel):
+    animal_id: str
+    weight_kg: float
+    activity_factor: str
+    energy_distribution: dict
+    milk_dilution: Optional[dict] = None
+
+class Calculation(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    animal_id: str
+    animal_name: str
+    weight_kg: float
+    activity_factor: str
+    activity_factor_value: int
+    ned_kcal: float
+    stomach_capacity_min_ml: float
+    stomach_capacity_max_ml: float
+    energy_distribution: dict
+    diet_details: dict
+    total_volume_ml: float
+    volume_alert: bool
+    milk_dilution: Optional[dict] = None
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+# Helper functions
+def calculate_ned(weight_kg: float, activity_factor: int) -> float:
+    """Calculate Daily Energy Requirement (NED)"""
+    return K_CONSTANT * (weight_kg ** 0.75) * activity_factor
+
+def calculate_stomach_capacity(weight_kg: float) -> tuple:
+    """Calculate stomach capacity range (25-50 ml/kg)"""
+    return (25 * weight_kg, 50 * weight_kg)
+
+def scale_recipe(recipe: dict, target_kcal: float) -> dict:
+    """Scale a recipe to match target calories"""
+    original_kcal = recipe["total_kcal"]
+    scale_factor = target_kcal / original_kcal
+    
+    scaled_ingredients = []
+    total_volume = 0
+    
+    for ing in recipe["ingredients"]:
+        scaled_quantity = ing["quantity"] * scale_factor
+        scaled_kcal = ing["kcal"] * scale_factor
+        
+        scaled_ingredients.append({
+            "key": ing["key"],
+            "name": INGREDIENTS.get(ing["key"], {}).get("name", ing["key"]),
+            "quantity": round(scaled_quantity, 1),
+            "unit": ing["unit"],
+            "kcal": round(scaled_kcal, 1)
+        })
+        
+        if ing["unit"] in ["ml", "g"]:
+            total_volume += scaled_quantity
+        elif ing["unit"] == "un":
+            total_volume += scaled_quantity * 50  # Estimate 50ml per egg
+    
+    return {
+        "name": recipe["name"],
+        "scale_factor": round(scale_factor, 3),
+        "target_kcal": round(target_kcal, 1),
+        "total_volume_ml": round(total_volume, 1),
+        "ingredients": scaled_ingredients
+    }
+
+def calculate_milk_dilution(milk_type: str, milk_grams: float, water_ml: float) -> dict:
+    """Calculate diluted milk properties"""
+    milk_info = INGREDIENTS.get(milk_type, INGREDIENTS["leite_cabra"])
+    kcal_per_g = milk_info.get("kcal_per_g", 5.30)
+    
+    total_kcal = milk_grams * kcal_per_g
+    total_volume = milk_grams + water_ml
+    density = total_kcal / total_volume if total_volume > 0 else 0
+    
+    return {
+        "milk_type": milk_info["name"],
+        "milk_grams": milk_grams,
+        "water_ml": water_ml,
+        "total_kcal": round(total_kcal, 1),
+        "total_volume_ml": round(total_volume, 1),
+        "density_kcal_ml": round(density, 3)
+    }
+
+# Animal endpoints
+@api_router.post("/animals", response_model=Animal)
+async def create_animal(animal_data: AnimalCreate):
+    animal = Animal(**animal_data.model_dump())
+    doc = animal.model_dump()
+    await db.animals.insert_one(doc)
+    return animal
+
+@api_router.get("/animals", response_model=List[Animal])
+async def get_animals():
+    animals = await db.animals.find({}, {"_id": 0}).to_list(1000)
+    return animals
+
+@api_router.get("/animals/{animal_id}", response_model=Animal)
+async def get_animal(animal_id: str):
+    animal = await db.animals.find_one({"id": animal_id}, {"_id": 0})
+    if not animal:
+        raise HTTPException(status_code=404, detail="Animal não encontrado")
+    return animal
+
+@api_router.put("/animals/{animal_id}", response_model=Animal)
+async def update_animal(animal_id: str, animal_data: AnimalUpdate):
+    update_dict = {k: v for k, v in animal_data.model_dump().items() if v is not None}
+    if not update_dict:
+        raise HTTPException(status_code=400, detail="Nenhum dado para atualizar")
+    
+    update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+    result = await db.animals.update_one({"id": animal_id}, {"$set": update_dict})
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Animal não encontrado")
+    
+    animal = await db.animals.find_one({"id": animal_id}, {"_id": 0})
+    return animal
+
+@api_router.delete("/animals/{animal_id}")
+async def delete_animal(animal_id: str):
+    result = await db.animals.delete_one({"id": animal_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Animal não encontrado")
+    return {"message": "Animal removido com sucesso"}
+
+# Constants endpoints
+@api_router.get("/constants/ingredients")
+async def get_ingredients():
+    return INGREDIENTS
+
+@api_router.get("/constants/recipes")
+async def get_recipes():
+    return RECIPES
+
+@api_router.get("/constants/activity-factors")
+async def get_activity_factors():
+    return [
+        {"key": "adulto", "label": "Adulto Saudável", "value": 1, "description": "Animal adulto em condições normais"},
+        {"key": "manutencao", "label": "Manutenção", "value": 2, "description": "Animal em fase de manutenção"},
+        {"key": "jovem_doente", "label": "Jovem / Doente", "value": 3, "description": "Filhote ou animal em recuperação"}
+    ]
+
+# Calculation endpoints
+@api_router.post("/calculate/ned")
+async def calculate_ned_endpoint(weight_kg: float, activity_factor: str):
+    fa_value = ACTIVITY_FACTORS.get(activity_factor, 1)
+    ned = calculate_ned(weight_kg, fa_value)
+    stomach_min, stomach_max = calculate_stomach_capacity(weight_kg)
+    
+    return {
+        "weight_kg": weight_kg,
+        "activity_factor": activity_factor,
+        "activity_factor_value": fa_value,
+        "ned_kcal": round(ned, 1),
+        "stomach_capacity_min_ml": round(stomach_min, 1),
+        "stomach_capacity_max_ml": round(stomach_max, 1)
+    }
+
+@api_router.post("/calculate/milk-dilution")
+async def calculate_milk_dilution_endpoint(milk_type: str, milk_grams: float, water_ml: float):
+    return calculate_milk_dilution(milk_type, milk_grams, water_ml)
+
+@api_router.post("/calculate/scale-recipe")
+async def scale_recipe_endpoint(recipe_id: str, target_kcal: float):
+    recipe = RECIPES.get(recipe_id)
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Receita não encontrada")
+    return scale_recipe(recipe, target_kcal)
+
+@api_router.post("/calculate/full-diet", response_model=Calculation)
+async def calculate_full_diet(calc_data: CalculationCreate):
+    # Get animal info
+    animal = await db.animals.find_one({"id": calc_data.animal_id}, {"_id": 0})
+    if not animal:
+        raise HTTPException(status_code=404, detail="Animal não encontrado")
+    
+    # Calculate NED
+    fa_value = ACTIVITY_FACTORS.get(calc_data.activity_factor, 1)
+    ned = calculate_ned(calc_data.weight_kg, fa_value)
+    stomach_min, stomach_max = calculate_stomach_capacity(calc_data.weight_kg)
+    
+    # Process energy distribution
+    diet_details = {}
+    total_volume = 0
+    
+    distribution = calc_data.energy_distribution
+    
+    # Process each component
+    if distribution.get("sucedaneo_pct", 0) > 0:
+        target_kcal = ned * (distribution["sucedaneo_pct"] / 100)
+        scaled = scale_recipe(RECIPES["sucedaneo"], target_kcal)
+        diet_details["sucedaneo"] = scaled
+        total_volume += scaled["total_volume_ml"]
+    
+    if distribution.get("papa_pct", 0) > 0:
+        target_kcal = ned * (distribution["papa_pct"] / 100)
+        scaled = scale_recipe(RECIPES["papa_tamandua"], target_kcal)
+        diet_details["papa_tamandua"] = scaled
+        total_volume += scaled["total_volume_ml"]
+    
+    # Process milk dilution if provided
+    milk_details = None
+    if calc_data.milk_dilution and distribution.get("leite_pct", 0) > 0:
+        target_kcal = ned * (distribution["leite_pct"] / 100)
+        milk_type = calc_data.milk_dilution.get("milk_type", "leite_cabra")
+        milk_info = INGREDIENTS.get(milk_type, INGREDIENTS["leite_cabra"])
+        kcal_per_g = milk_info.get("kcal_per_g", 5.30)
+        
+        # Calculate milk grams needed for target calories
+        milk_grams = target_kcal / kcal_per_g
+        water_ml = calc_data.milk_dilution.get("water_ml", milk_grams)  # Default 1:1 ratio
+        
+        milk_details = calculate_milk_dilution(milk_type, milk_grams, water_ml)
+        milk_details["target_kcal"] = round(target_kcal, 1)
+        diet_details["leite_diluido"] = milk_details
+        total_volume += milk_details["total_volume_ml"]
+    
+    # Process rations
+    if distribution.get("racao_tamandua_pct", 0) > 0:
+        target_kcal = ned * (distribution["racao_tamandua_pct"] / 100)
+        grams = target_kcal / INGREDIENTS["racao_tamandua"]["kcal_per_g"]
+        diet_details["racao_tamandua"] = {
+            "name": "Ração de Tamanduá",
+            "target_kcal": round(target_kcal, 1),
+            "grams": round(grams, 1)
+        }
+        total_volume += grams
+    
+    if distribution.get("racao_gato_pct", 0) > 0:
+        target_kcal = ned * (distribution["racao_gato_pct"] / 100)
+        grams = target_kcal / INGREDIENTS["racao_gato"]["kcal_per_g"]
+        diet_details["racao_gato"] = {
+            "name": "Ração de Gato",
+            "target_kcal": round(target_kcal, 1),
+            "grams": round(grams, 1)
+        }
+        total_volume += grams
+    
+    # Check volume alert
+    volume_alert = total_volume > stomach_max
+    
+    # Create calculation record
+    calculation = Calculation(
+        animal_id=calc_data.animal_id,
+        animal_name=animal["name"],
+        weight_kg=calc_data.weight_kg,
+        activity_factor=calc_data.activity_factor,
+        activity_factor_value=fa_value,
+        ned_kcal=round(ned, 1),
+        stomach_capacity_min_ml=round(stomach_min, 1),
+        stomach_capacity_max_ml=round(stomach_max, 1),
+        energy_distribution=distribution,
+        diet_details=diet_details,
+        total_volume_ml=round(total_volume, 1),
+        volume_alert=volume_alert,
+        milk_dilution=milk_details
+    )
+    
+    # Save to history
+    doc = calculation.model_dump()
+    await db.calculations.insert_one(doc)
+    
+    return calculation
+
+# History endpoints
+@api_router.get("/history", response_model=List[Calculation])
+async def get_history(animal_id: Optional[str] = None, limit: int = 50):
+    query = {}
+    if animal_id:
+        query["animal_id"] = animal_id
+    
+    calculations = await db.calculations.find(query, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return calculations
+
+@api_router.delete("/history/{calculation_id}")
+async def delete_calculation(calculation_id: str):
+    result = await db.calculations.delete_one({"id": calculation_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Cálculo não encontrado")
+    return {"message": "Cálculo removido com sucesso"}
+
+@api_router.delete("/history")
+async def clear_history(animal_id: Optional[str] = None):
+    query = {}
+    if animal_id:
+        query["animal_id"] = animal_id
+    
+    result = await db.calculations.delete_many(query)
+    return {"message": f"{result.deleted_count} cálculos removidos"}
+
+# Root endpoint
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Tamanduá Nutri API - Sistema de Manejo Nutricional"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,7 +415,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'

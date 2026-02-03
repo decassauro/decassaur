@@ -1,34 +1,224 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
-}
+/* App specific styles */
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
-}
-
-.App-header {
-    background-color: #0f0f10;
+.app-container {
     min-height: 100vh;
+    background-image: 
+        url('https://www.transparenttextures.com/patterns/stardust.png'),
+        linear-gradient(to bottom, hsl(240, 10%, 3.9%), hsl(240, 10%, 6%));
+    background-attachment: fixed;
+}
+
+/* Hero section with anteater image */
+.hero-bg {
+    background-image: 
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.9)),
+        url('https://images.unsplash.com/photo-1723587202464-7bd1da7f16f2?w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+}
+
+/* Card hover effects */
+.card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px -10px rgba(249, 115, 22, 0.3);
+}
+
+/* Slider track styling */
+.slider-track {
+    background: linear-gradient(to right, hsl(24, 95%, 53%), hsl(142, 70%, 45%));
+}
+
+/* Volume gauge */
+.volume-gauge {
+    height: 12px;
+    border-radius: 6px;
+    background: hsl(240, 4%, 16%);
+    overflow: hidden;
+}
+
+.volume-gauge-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.volume-gauge-fill.safe {
+    background: linear-gradient(to right, hsl(142, 70%, 45%), hsl(142, 70%, 55%));
+}
+
+.volume-gauge-fill.warning {
+    background: linear-gradient(to right, hsl(43, 74%, 56%), hsl(43, 74%, 66%));
+}
+
+.volume-gauge-fill.danger {
+    background: linear-gradient(to right, hsl(0, 84%, 50%), hsl(0, 84%, 60%));
+}
+
+/* Navigation tabs */
+.nav-tab {
+    position: relative;
+    padding: 0.75rem 1rem;
+    color: hsl(0, 0%, 64%);
+    transition: color 0.2s ease;
+}
+
+.nav-tab.active {
+    color: hsl(24, 95%, 53%);
+}
+
+.nav-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: hsl(24, 95%, 53%);
+    border-radius: 2px 2px 0 0;
+}
+
+/* Recipe card */
+.recipe-card {
+    background: linear-gradient(135deg, hsl(240, 10%, 8%), hsl(240, 10%, 6%));
+    border: 1px solid hsl(240, 3.7%, 15.9%);
+    border-radius: 1rem;
+}
+
+/* Ingredient row */
+.ingredient-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid hsl(240, 3.7%, 12%);
+}
+
+.ingredient-row:last-child {
+    border-bottom: none;
+}
+
+/* Energy distribution bar */
+.energy-bar {
     display: flex;
-    flex-direction: column;
+    height: 24px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: hsl(240, 4%, 16%);
+}
+
+.energy-segment {
+    transition: width 0.3s ease;
+    display: flex;
     align-items: center;
     justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: hsl(0, 0%, 9%);
 }
 
-.App-link {
-    color: #61dafb;
+/* Alert banner */
+.alert-banner {
+    background: linear-gradient(90deg, hsl(0, 84%, 20%), hsl(0, 84%, 15%));
+    border: 1px solid hsl(0, 84%, 40%);
+    border-radius: 0.75rem;
+    padding: 1rem;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
+/* Button variations */
+.btn-primary {
+    background: hsl(24, 95%, 53%);
+    color: hsl(0, 0%, 9%);
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+    background: hsl(24, 95%, 58%);
+    box-shadow: 0 0 20px -5px rgba(249, 115, 22, 0.5);
+}
+
+.btn-secondary {
+    background: hsl(142, 70%, 45%);
+    color: hsl(0, 0%, 9%);
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+    background: hsl(142, 70%, 50%);
+    box-shadow: 0 0 20px -5px rgba(34, 197, 94, 0.5);
+}
+
+/* Mobile bottom navigation */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0, 0, 0, 0.9);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid hsl(240, 3.7%, 15.9%);
+    padding: 0.5rem;
+    z-index: 50;
+}
+
+@media (min-width: 768px) {
+    .bottom-nav {
+        display: none;
     }
-    to {
-        transform: rotate(360deg);
+}
+
+/* Desktop sidebar */
+.sidebar {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .sidebar {
+        display: flex;
+        flex-direction: column;
+        width: 240px;
+        min-height: 100vh;
+        background: hsl(240, 10%, 4%);
+        border-right: 1px solid hsl(240, 3.7%, 15.9%);
+        position: fixed;
+        left: 0;
+        top: 0;
     }
+    
+    .main-content {
+        margin-left: 240px;
+    }
+}
+
+/* Stats card */
+.stats-card {
+    background: linear-gradient(135deg, hsl(240, 10%, 8%), hsl(240, 10%, 5%));
+    border: 1px solid hsl(240, 3.7%, 15.9%);
+    border-radius: 1rem;
+    padding: 1.5rem;
+}
+
+.stats-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, hsl(24, 95%, 53%), hsl(24, 95%, 63%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Anteater icon animation */
+@keyframes walk {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(5px); }
+}
+
+.anteater-walk {
+    animation: walk 1s ease-in-out infinite;
 }
