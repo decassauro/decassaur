@@ -122,11 +122,14 @@ export default function Animals() {
               Novo Animal
             </Button>
           </DialogTrigger>
-          <DialogContent className="bg-card border-border">
+          <DialogContent className="bg-card border-border" aria-describedby="animal-dialog-description">
             <DialogHeader>
               <DialogTitle className="text-xl">
                 {editingAnimal ? "Editar Animal" : "Cadastrar Animal"}
               </DialogTitle>
+              <p id="animal-dialog-description" className="text-sm text-muted-foreground">
+                {editingAnimal ? "Atualize os dados do animal" : "Preencha os dados para cadastrar um novo tamanduá"}
+              </p>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4 mt-4">
               <div className="space-y-2">
