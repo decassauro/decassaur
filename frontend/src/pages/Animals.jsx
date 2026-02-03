@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { PawPrint, Plus, Pencil, Trash2, Scale } from "lucide-react";
+import { PawPrint, Plus, Pencil, Trash2, Scale, History } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function Animals() {
+  const navigate = useNavigate();
   const [animals, setAnimals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -266,11 +268,20 @@ export default function Animals() {
                     variant="outline" 
                     size="sm" 
                     className="flex-1 gap-2"
+                    onClick={() => navigate(`/animais/${animal.id}/historico`)}
+                    data-testid={`history-animal-${animal.id}`}
+                  >
+                    <History className="w-4 h-4" />
+                    Histórico
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="gap-2"
                     onClick={() => handleOpenDialog(animal)}
                     data-testid={`edit-animal-${animal.id}`}
                   >
                     <Pencil className="w-4 h-4" />
-                    Editar
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
