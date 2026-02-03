@@ -86,6 +86,11 @@ RECIPES = {
 }
 
 # Models
+class WeightRecord(BaseModel):
+    weight_kg: float
+    date: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    notes: Optional[str] = ""
+
 class AnimalCreate(BaseModel):
     name: str
     identifier: str
@@ -99,6 +104,7 @@ class Animal(BaseModel):
     identifier: str
     weight_kg: float
     notes: Optional[str] = ""
+    weight_history: List[dict] = Field(default_factory=list)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
@@ -107,6 +113,10 @@ class AnimalUpdate(BaseModel):
     identifier: Optional[str] = None
     weight_kg: Optional[float] = None
     notes: Optional[str] = None
+
+class WeightUpdate(BaseModel):
+    weight_kg: float
+    notes: Optional[str] = ""
 
 class CalculationCreate(BaseModel):
     animal_id: str
@@ -196,7 +206,15 @@ def calculate_milk_dilution(milk_type: str, milk_grams: float, water_ml: float) 
 # Animal endpoints
 @api_router.post("/animals", response_model=Animal)
 async def create_animal(animal_data: AnimalCreate):
-    animal = Animal(**animal_data.model_dump())
+    animal_dict = animal_data.model_dump()
+    # Add initial weight to history
+    initial_weight = {
+        "weight_kg": animal_dict["weight_kg"],
+        "date": datetime.now(timezone.utc).isoformat(),
+        "notes": "Peso inicial"
+    }
+    animal_dict["weight_history"] = [initial_weight]
+    animal = Animal(**animal_dict)
     doc = animal.model_dump()
     await db.animals.insert_one(doc)
     return animal
@@ -219,6 +237,20 @@ async def update_animal(animal_id: str, animal_data: AnimalUpdate):
     if not update_dict:
         raise HTTPException(status_code=400, detail="Nenhum dado para atualizar")
     
+    # If weight is being updated, add to history
+    if "weight_kg" in update_dict:
+        current_animal = await db.animals.find_one({"id": animal_id}, {"_id": 0})
+        if current_animal and current_animal.get("weight_kg") != update_dict["weight_kg"]:
+            weight_record = {
+                "weight_kg": update_dict["weight_kg"],
+                "date": datetime.now(timezone.utc).isoformat(),
+                "notes": "Atualização de peso"
+            }
+            await db.animals.update_one(
+                {"id": animal_id},
+                {"$push": {"weight_history": weight_record}}
+            )
+    
     update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
     result = await db.animals.update_one({"id": animal_id}, {"$set": update_dict})
     
@@ -227,6 +259,72 @@ async def update_animal(animal_id: str, animal_data: AnimalUpdate):
     
     animal = await db.animals.find_one({"id": animal_id}, {"_id": 0})
     return animal
+
+@api_router.post("/animals/{animal_id}/weight")
+async def add_weight_record(animal_id: str, weight_data: WeightUpdate):
+    """Add a new weight record to animal's history"""
+    animal = await db.animals.find_one({"id": animal_id}, {"_id": 0})
+    if not animal:
+        raise HTTPException(status_code=404, detail="Animal não encontrado")
+    
+    weight_record = {
+        "weight_kg": weight_data.weight_kg,
+        "date": datetime.now(timezone.utc).isoformat(),
+        "notes": weight_data.notes or ""
+    }
+    
+    await db.animals.update_one(
+        {"id": animal_id},
+        {
+            "$set": {"weight_kg": weight_data.weight_kg, "updated_at": datetime.now(timezone.utc).isoformat()},
+            "$push": {"weight_history": weight_record}
+        }
+    )
+    
+    updated_animal = await db.animals.find_one({"id": animal_id}, {"_id": 0})
+    return updated_animal
+
+@api_router.get("/animals/{animal_id}/history")
+async def get_animal_history(animal_id: str):
+    """Get complete history for an animal including weights and calculations"""
+    animal = await db.animals.find_one({"id": animal_id}, {"_id": 0})
+    if not animal:
+        raise HTTPException(status_code=404, detail="Animal não encontrado")
+    
+    # Get calculations for this animal
+    calculations = await db.calculations.find(
+        {"animal_id": animal_id}, 
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    # Calculate weight changes
+    weight_history = animal.get("weight_history", [])
+    weight_changes = []
+    
+    for i, record in enumerate(weight_history):
+        change = None
+        if i > 0:
+            prev_weight = weight_history[i-1]["weight_kg"]
+            curr_weight = record["weight_kg"]
+            change = curr_weight - prev_weight
+        weight_changes.append({
+            **record,
+            "change": change,
+            "change_pct": (change / weight_history[i-1]["weight_kg"] * 100) if change else None
+        })
+    
+    return {
+        "animal": animal,
+        "weight_history": weight_changes,
+        "calculations": calculations,
+        "summary": {
+            "total_calculations": len(calculations),
+            "total_weight_records": len(weight_history),
+            "initial_weight": weight_history[0]["weight_kg"] if weight_history else None,
+            "current_weight": animal["weight_kg"],
+            "total_weight_change": animal["weight_kg"] - weight_history[0]["weight_kg"] if weight_history else None
+        }
+    }
 
 @api_router.delete("/animals/{animal_id}")
 async def delete_animal(animal_id: str):
