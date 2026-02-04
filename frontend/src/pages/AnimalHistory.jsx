@@ -324,11 +324,48 @@ export default function AnimalHistory() {
                         </div>
                       </div>
 
-                      <div className="mt-2 pt-2 border-t border-border/50 flex justify-between text-sm">
-                        <span className="text-muted-foreground">Volume:</span>
-                        <span className={`font-mono ${calc.volume_alert ? "text-destructive" : ""}`}>
-                          {calc.total_volume_ml} ml
-                        </span>
+                      <div className="mt-2 pt-2 border-t border-border/50">
+                        <p className="text-xs text-muted-foreground mb-2">Detalhamento:</p>
+                        
+                        {/* Recipe ingredients in ml */}
+                        {calc.ingredient_breakdown?.receitas_ml?.length > 0 && (
+                          <div className="mb-2">
+                            <p className="text-xs font-medium text-muted-foreground">Receitas (ml):</p>
+                            <div className="grid grid-cols-2 gap-1 text-xs mt-1">
+                              {calc.ingredient_breakdown.receitas_ml.map((ing, idx) => (
+                                <div key={idx} className="flex justify-between">
+                                  <span className="truncate">{ing.ingrediente}</span>
+                                  <span className="font-mono">{ing.quantidade.toFixed(1)} {ing.unidade}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Rações in grams */}
+                        {calc.ingredient_breakdown?.racoes_g?.length > 0 && (
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground">Rações (g):</p>
+                            <div className="grid grid-cols-1 gap-1 text-xs mt-1">
+                              {calc.ingredient_breakdown.racoes_g.map((ing, idx) => (
+                                <div key={idx} className="flex justify-between">
+                                  <span>{ing.ingrediente}</span>
+                                  <span className="font-mono font-bold">{ing.quantidade.toFixed(1)} gramas</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Fallback for old calculations */}
+                        {!calc.ingredient_breakdown && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Volume:</span>
+                            <span className={`font-mono ${calc.volume_alert ? "text-destructive" : ""}`}>
+                              {calc.total_volume_ml} ml
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
