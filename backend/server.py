@@ -172,55 +172,61 @@ def calculate_stomach_capacity(weight_kg: float) -> tuple:
     """Calculate stomach capacity range (25-50 ml/kg)"""
     return (25 * weight_kg, 50 * weight_kg)
 
-def scale_recipe(recipe: dict, target_kcal: float) -> dict:
-    """Scale a recipe to match target calories"""
-    original_kcal = recipe["total_kcal"]
-    scale_factor = target_kcal / original_kcal
+def scale_recipe(recipe: dict, target_kcal: float, custom_ingredients: dict = None) -> dict:
+    """Scale a recipe to match target calories with optional custom ingredients"""
+    # Use custom ingredients if provided, otherwise use default
+    ingredients = recipe["ingredients"]
+    
+    # Calculate base recipe totals
+    base_kcal = sum(ing["kcal"] for ing in ingredients)
+    if base_kcal == 0:
+        base_kcal = recipe["total_kcal"]
+    
+    scale_factor = target_kcal / base_kcal if base_kcal > 0 else 0
     
     scaled_ingredients = []
     total_volume = 0
+    total_kcal = 0
     
-    for ing in recipe["ingredients"]:
-        scaled_quantity = ing["quantity"] * scale_factor
-        scaled_kcal = ing["kcal"] * scale_factor
+    for ing in ingredients:
+        # Check if there's a custom quantity for this ingredient
+        custom_qty = None
+        if custom_ingredients and ing["key"] in custom_ingredients:
+            custom_qty = custom_ingredients[ing["key"]]
+        
+        base_qty = custom_qty if custom_qty is not None else ing["quantity"]
+        scaled_qty = base_qty * scale_factor
+        
+        # Calculate kcal based on unit type
+        if ing["unit"] == "un":
+            scaled_kcal = scaled_qty * ing.get("kcal_per_unit", 81)  # Default 81 for eggs
+        else:
+            scaled_kcal = scaled_qty * ing.get("kcal_per_unit", 0)
         
         scaled_ingredients.append({
             "key": ing["key"],
-            "name": INGREDIENTS.get(ing["key"], {}).get("name", ing["key"]),
-            "quantity": round(scaled_quantity, 1),
+            "name": ing.get("name", ing["key"]),
+            "quantity": round(scaled_qty, 1),
             "unit": ing["unit"],
             "kcal": round(scaled_kcal, 1)
         })
         
+        # Add to volume (ml for liquids, g approximated as ml for solids)
         if ing["unit"] in ["ml", "g"]:
-            total_volume += scaled_quantity
+            total_volume += scaled_qty
         elif ing["unit"] == "un":
-            total_volume += scaled_quantity * 50  # Estimate 50ml per egg
+            total_volume += scaled_qty * 50  # Estimate 50ml per egg
+        
+        total_kcal += scaled_kcal
     
     return {
+        "recipe_id": recipe["id"],
         "name": recipe["name"],
         "scale_factor": round(scale_factor, 3),
         "target_kcal": round(target_kcal, 1),
+        "actual_kcal": round(total_kcal, 1),
         "total_volume_ml": round(total_volume, 1),
         "ingredients": scaled_ingredients
-    }
-
-def calculate_milk_dilution(milk_type: str, milk_grams: float, water_ml: float) -> dict:
-    """Calculate diluted milk properties"""
-    milk_info = INGREDIENTS.get(milk_type, INGREDIENTS["leite_cabra"])
-    kcal_per_g = milk_info.get("kcal_per_g", 5.30)
-    
-    total_kcal = milk_grams * kcal_per_g
-    total_volume = milk_grams + water_ml
-    density = total_kcal / total_volume if total_volume > 0 else 0
-    
-    return {
-        "milk_type": milk_info["name"],
-        "milk_grams": milk_grams,
-        "water_ml": water_ml,
-        "total_kcal": round(total_kcal, 1),
-        "total_volume_ml": round(total_volume, 1),
-        "density_kcal_ml": round(density, 3)
     }
 
 # Animal endpoints
