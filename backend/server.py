@@ -417,41 +417,82 @@ async def calculate_full_diet(calc_data: CalculationCreate):
     
     # Process energy distribution
     diet_details = {}
+    ingredient_breakdown = {"receitas_ml": [], "racoes_g": []}
     total_volume = 0
     
     distribution = calc_data.energy_distribution
+    custom_recipes = calc_data.custom_recipes or {}
     
-    # Process each component
+    # Process Sucedâneo
     if distribution.get("sucedaneo_pct", 0) > 0:
         target_kcal = ned * (distribution["sucedaneo_pct"] / 100)
-        scaled = scale_recipe(RECIPES["sucedaneo"], target_kcal)
+        custom_ing = custom_recipes.get("sucedaneo", {})
+        scaled = scale_recipe(RECIPES["sucedaneo"], target_kcal, custom_ing)
         diet_details["sucedaneo"] = scaled
         total_volume += scaled["total_volume_ml"]
+        
+        # Add to ingredient breakdown
+        for ing in scaled["ingredients"]:
+            ingredient_breakdown["receitas_ml"].append({
+                "receita": "Sucedâneo",
+                "ingrediente": ing["name"],
+                "quantidade": ing["quantity"],
+                "unidade": ing["unit"],
+                "kcal": ing["kcal"]
+            })
     
+    # Process Papa
     if distribution.get("papa_pct", 0) > 0:
         target_kcal = ned * (distribution["papa_pct"] / 100)
-        scaled = scale_recipe(RECIPES["papa_tamandua"], target_kcal)
+        custom_ing = custom_recipes.get("papa_tamandua", {})
+        scaled = scale_recipe(RECIPES["papa_tamandua"], target_kcal, custom_ing)
         diet_details["papa_tamandua"] = scaled
         total_volume += scaled["total_volume_ml"]
-    
-    # Process milk dilution if provided
-    milk_details = None
-    if calc_data.milk_dilution and distribution.get("leite_pct", 0) > 0:
-        target_kcal = ned * (distribution["leite_pct"] / 100)
-        milk_type = calc_data.milk_dilution.get("milk_type", "leite_cabra")
-        milk_info = INGREDIENTS.get(milk_type, INGREDIENTS["leite_cabra"])
-        kcal_per_g = milk_info.get("kcal_per_g", 5.30)
         
-        # Calculate milk grams needed for target calories
-        milk_grams = target_kcal / kcal_per_g
-        water_ml = calc_data.milk_dilution.get("water_ml", milk_grams)  # Default 1:1 ratio
-        
-        milk_details = calculate_milk_dilution(milk_type, milk_grams, water_ml)
-        milk_details["target_kcal"] = round(target_kcal, 1)
-        diet_details["leite_diluido"] = milk_details
-        total_volume += milk_details["total_volume_ml"]
+        for ing in scaled["ingredients"]:
+            ingredient_breakdown["receitas_ml"].append({
+                "receita": "Papa de Tamanduá",
+                "ingrediente": ing["name"],
+                "quantidade": ing["quantity"],
+                "unidade": ing["unit"],
+                "kcal": ing["kcal"]
+            })
     
-    # Process rations
+    # Process Leite de Cabra
+    if distribution.get("leite_cabra_pct", 0) > 0:
+        target_kcal = ned * (distribution["leite_cabra_pct"] / 100)
+        custom_ing = custom_recipes.get("leite_cabra", {})
+        scaled = scale_recipe(RECIPES["leite_cabra"], target_kcal, custom_ing)
+        diet_details["leite_cabra"] = scaled
+        total_volume += scaled["total_volume_ml"]
+        
+        for ing in scaled["ingredients"]:
+            ingredient_breakdown["receitas_ml"].append({
+                "receita": "Leite de Cabra",
+                "ingrediente": ing["name"],
+                "quantidade": ing["quantity"],
+                "unidade": ing["unit"],
+                "kcal": ing["kcal"]
+            })
+    
+    # Process PetMilk
+    if distribution.get("petmilk_pct", 0) > 0:
+        target_kcal = ned * (distribution["petmilk_pct"] / 100)
+        custom_ing = custom_recipes.get("petmilk", {})
+        scaled = scale_recipe(RECIPES["petmilk"], target_kcal, custom_ing)
+        diet_details["petmilk"] = scaled
+        total_volume += scaled["total_volume_ml"]
+        
+        for ing in scaled["ingredients"]:
+            ingredient_breakdown["receitas_ml"].append({
+                "receita": "PetMilk",
+                "ingrediente": ing["name"],
+                "quantidade": ing["quantity"],
+                "unidade": ing["unit"],
+                "kcal": ing["kcal"]
+            })
+    
+    # Process rations (show in grams)
     if distribution.get("racao_tamandua_pct", 0) > 0:
         target_kcal = ned * (distribution["racao_tamandua_pct"] / 100)
         grams = target_kcal / INGREDIENTS["racao_tamandua"]["kcal_per_g"]
@@ -460,6 +501,12 @@ async def calculate_full_diet(calc_data: CalculationCreate):
             "target_kcal": round(target_kcal, 1),
             "grams": round(grams, 1)
         }
+        ingredient_breakdown["racoes_g"].append({
+            "ingrediente": "Ração de Tamanduá",
+            "quantidade": round(grams, 1),
+            "unidade": "g",
+            "kcal": round(target_kcal, 1)
+        })
         total_volume += grams
     
     if distribution.get("racao_gato_pct", 0) > 0:
@@ -470,6 +517,12 @@ async def calculate_full_diet(calc_data: CalculationCreate):
             "target_kcal": round(target_kcal, 1),
             "grams": round(grams, 1)
         }
+        ingredient_breakdown["racoes_g"].append({
+            "ingrediente": "Ração de Gato",
+            "quantidade": round(grams, 1),
+            "unidade": "g",
+            "kcal": round(target_kcal, 1)
+        })
         total_volume += grams
     
     # Check volume alert
@@ -487,9 +540,9 @@ async def calculate_full_diet(calc_data: CalculationCreate):
         stomach_capacity_max_ml=round(stomach_max, 1),
         energy_distribution=distribution,
         diet_details=diet_details,
+        ingredient_breakdown=ingredient_breakdown,
         total_volume_ml=round(total_volume, 1),
-        volume_alert=volume_alert,
-        milk_dilution=milk_details
+        volume_alert=volume_alert
     )
     
     # Save to history
