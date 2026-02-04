@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,78 +8,85 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calculator, AlertTriangle, Droplets, Scale, Zap, Save, RotateCcw, PawPrint, ChevronDown } from "lucide-react";
+import { Calculator, AlertTriangle, Droplets, Scale, Zap, Save, RotateCcw, PawPrint, ChevronDown, ChevronUp, Edit3 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
 
-const API = process.env.REACT_APP_BACKEND_URL + "/api";
+var API = process.env.REACT_APP_BACKEND_URL + "/api";
 
-function calcSucedaneo(ned, pct) {
-  if (pct <= 0) return null;
-  const kcal = ned * pct / 100;
-  const scale = kcal / 1079;
-  const vol = 700 * scale;
-  return { id: "sucedaneo", name: "Sucedâneo", kcal, vol, scale, 
-    ing: "Água: " + (400*scale).toFixed(1) + "ml, Leite pó: " + (150*scale).toFixed(1) + "g, Creme: " + (50*scale).toFixed(1) + "g, Ovo: " + (3*scale).toFixed(1) + "un, Aminomix: " + (10*scale).toFixed(1) + "g" };
-}
+// Receitas base editáveis
+var defaultRecipes = {
+  sucedaneo: {
+    name: "Sucedâneo",
+    baseKcal: 1079,
+    baseVol: 700,
+    ingredients: [
+      { key: "agua", name: "Água", qty: 400, unit: "ml", kcalPer: 0 },
+      { key: "leite_po", name: "Leite em pó", qty: 150, unit: "g", kcalPer: 5.0 },
+      { key: "creme", name: "Creme de leite", qty: 50, unit: "g", kcalPer: 1.72 },
+      { key: "ovo", name: "Ovo cru", qty: 3, unit: "un", kcalPer: 81 },
+      { key: "aminomix", name: "Aminomix", qty: 10, unit: "g", kcalPer: 0 }
+    ]
+  },
+  papa: {
+    name: "Papa de Tamanduá",
+    baseKcal: 1409,
+    baseVol: 1249,
+    ingredients: [
+      { key: "agua", name: "Água", qty: 600, unit: "ml", kcalPer: 0 },
+      { key: "banana", name: "Banana", qty: 200, unit: "g", kcalPer: 0.89 },
+      { key: "mamao", name: "Mamão", qty: 100, unit: "g", kcalPer: 0.43 },
+      { key: "beterraba", name: "Beterraba", qty: 60, unit: "g", kcalPer: 0.43 },
+      { key: "racao", name: "Ração de tamanduá", qty: 150, unit: "g", kcalPer: 3.24 },
+      { key: "terra", name: "Terra de cupim", qty: 30, unit: "g", kcalPer: 0 },
+      { key: "coracao", name: "Coração bovino", qty: 60, unit: "g", kcalPer: 1.67 },
+      { key: "ovo", name: "Ovo cru", qty: 4, unit: "un", kcalPer: 81 },
+      { key: "nutralife", name: "Nutralife", qty: 44, unit: "g", kcalPer: 6.0 },
+      { key: "aminomix", name: "Aminomix", qty: 5, unit: "g", kcalPer: 0 }
+    ]
+  },
+  leite_cabra: {
+    name: "Leite de Cabra",
+    baseKcal: 530,
+    baseVol: 200,
+    ingredients: [
+      { key: "leite", name: "Leite de cabra (pó)", qty: 100, unit: "g", kcalPer: 5.30 },
+      { key: "agua", name: "Água", qty: 100, unit: "ml", kcalPer: 0 }
+    ]
+  },
+  petmilk: {
+    name: "PetMilk",
+    baseKcal: 527,
+    baseVol: 200,
+    ingredients: [
+      { key: "petmilk", name: "PetMilk (pó)", qty: 100, unit: "g", kcalPer: 5.27 },
+      { key: "agua", name: "Água", qty: 100, unit: "ml", kcalPer: 0 }
+    ]
+  }
+};
 
-function calcPapa(ned, pct) {
-  if (pct <= 0) return null;
-  const kcal = ned * pct / 100;
-  const scale = kcal / 1409;
-  const vol = 1249 * scale;
-  return { id: "papa", name: "Papa de Tamanduá", kcal, vol, scale,
-    ing: "Água: " + (600*scale).toFixed(1) + "ml, Banana: " + (200*scale).toFixed(1) + "g, Mamão: " + (100*scale).toFixed(1) + "g, Beterraba: " + (60*scale).toFixed(1) + "g, Ração: " + (150*scale).toFixed(1) + "g, Terra cupim: " + (30*scale).toFixed(1) + "g, Coração: " + (60*scale).toFixed(1) + "g, Ovo: " + (4*scale).toFixed(1) + "un, Nutralife: " + (44*scale).toFixed(1) + "g, Aminomix: " + (5*scale).toFixed(1) + "g" };
-}
-
-function calcLeiteCabra(ned, pct) {
-  if (pct <= 0) return null;
-  const kcal = ned * pct / 100;
-  const g = kcal / 5.30;
-  const vol = g * 2;
-  return { id: "leite_cabra", name: "Leite de Cabra", kcal, vol,
-    ing: "Leite pó: " + g.toFixed(1) + "g, Água: " + g.toFixed(1) + "ml" };
-}
-
-function calcPetmilk(ned, pct) {
-  if (pct <= 0) return null;
-  const kcal = ned * pct / 100;
-  const g = kcal / 5.27;
-  const vol = g * 2;
-  return { id: "petmilk", name: "PetMilk", kcal, vol,
-    ing: "PetMilk pó: " + g.toFixed(1) + "g, Água: " + g.toFixed(1) + "ml" };
-}
-
-function calcRacaoTam(ned, pct) {
-  if (pct <= 0) return null;
-  const kcal = ned * pct / 100;
-  const g = kcal / 3.24;
-  return { id: "racao_tam", name: "Ração de Tamanduá", kcal, grams: g };
-}
-
-function calcRacaoGato(ned, pct) {
-  if (pct <= 0) return null;
-  const kcal = ned * pct / 100;
-  const g = kcal / 3.73;
-  return { id: "racao_gato", name: "Ração de Gato", kcal, grams: g };
+function deepCopy(obj) {
+  return JSON.parse(JSON.stringify(obj));
 }
 
 function CalculatorPage() {
-  const [mode, setMode] = useState("quick");
-  const [animals, setAnimals] = useState([]);
-  const [animalId, setAnimalId] = useState("");
-  const [manualWeight, setManualWeight] = useState("");
-  const [fa, setFa] = useState("adulto");
-  const [saving, setSaving] = useState(false);
+  var [mode, setMode] = useState("quick");
+  var [animals, setAnimals] = useState([]);
+  var [animalId, setAnimalId] = useState("");
+  var [manualWeight, setManualWeight] = useState("");
+  var [fa, setFa] = useState("adulto");
+  var [saving, setSaving] = useState(false);
   
-  const [p1, setP1] = useState(0);
-  const [p2, setP2] = useState(50);
-  const [p3, setP3] = useState(20);
-  const [p4, setP4] = useState(0);
-  const [p5, setP5] = useState(30);
-  const [p6, setP6] = useState(0);
+  var [p1, setP1] = useState(0);
+  var [p2, setP2] = useState(50);
+  var [p3, setP3] = useState(20);
+  var [p4, setP4] = useState(0);
+  var [p5, setP5] = useState(30);
+  var [p6, setP6] = useState(0);
   
-  const [exp, setExp] = useState("");
+  var [recipes, setRecipes] = useState(deepCopy(defaultRecipes));
+  var [expanded, setExpanded] = useState("");
+  var [editing, setEditing] = useState("");
 
   useEffect(function() {
     axios.get(API + "/animals").then(function(r) { setAnimals(r.data); }).catch(function() {});
@@ -92,12 +99,55 @@ function CalculatorPage() {
   var stomachMax = 50 * weight;
   var totalPct = p1 + p2 + p3 + p4 + p5 + p6;
 
-  var r1 = calcSucedaneo(ned, p1);
-  var r2 = calcPapa(ned, p2);
-  var r3 = calcLeiteCabra(ned, p3);
-  var r4 = calcPetmilk(ned, p4);
-  var r5 = calcRacaoTam(ned, p5);
-  var r6 = calcRacaoGato(ned, p6);
+  function calcRecipe(recipeKey, pct) {
+    if (pct <= 0 || ned <= 0) return null;
+    var recipe = recipes[recipeKey];
+    var targetKcal = ned * pct / 100;
+    
+    var totalBaseKcal = 0;
+    recipe.ingredients.forEach(function(ing) {
+      if (ing.unit === "un") {
+        totalBaseKcal += ing.qty * ing.kcalPer;
+      } else {
+        totalBaseKcal += ing.qty * ing.kcalPer;
+      }
+    });
+    if (totalBaseKcal === 0) totalBaseKcal = recipe.baseKcal;
+    
+    var scale = targetKcal / totalBaseKcal;
+    var totalVol = 0;
+    var scaledIngs = [];
+    
+    recipe.ingredients.forEach(function(ing) {
+      var scaledQty = ing.qty * scale;
+      var kcal = ing.unit === "un" ? scaledQty * ing.kcalPer : scaledQty * ing.kcalPer;
+      scaledIngs.push({ name: ing.name, qty: scaledQty, unit: ing.unit, kcal: kcal });
+      if (ing.unit === "ml" || ing.unit === "g") {
+        totalVol += scaledQty;
+      } else if (ing.unit === "un") {
+        totalVol += scaledQty * 50;
+      }
+    });
+    
+    return { id: recipeKey, name: recipe.name, kcal: targetKcal, vol: totalVol, scale: scale, ingredients: scaledIngs };
+  }
+
+  var r1 = calcRecipe("sucedaneo", p1);
+  var r2 = calcRecipe("papa", p2);
+  var r3 = calcRecipe("leite_cabra", p3);
+  var r4 = calcRecipe("petmilk", p4);
+  
+  var r5 = null;
+  if (p5 > 0 && ned > 0) {
+    var kcal5 = ned * p5 / 100;
+    r5 = { id: "racao_tam", name: "Ração de Tamanduá", kcal: kcal5, grams: kcal5 / 3.24 };
+  }
+  
+  var r6 = null;
+  if (p6 > 0 && ned > 0) {
+    var kcal6 = ned * p6 / 100;
+    r6 = { id: "racao_gato", name: "Ração de Gato", kcal: kcal6, grams: kcal6 / 3.73 };
+  }
 
   var totalVol = 0;
   var totalKcal = 0;
@@ -110,10 +160,29 @@ function CalculatorPage() {
 
   var volStatus = stomachMax > 0 ? (totalVol > stomachMax ? "danger" : totalVol > stomachMax * 0.8 ? "warning" : "safe") : "safe";
 
+  function updateIngredient(recipeKey, ingIndex, field, value) {
+    var newRecipes = deepCopy(recipes);
+    if (field === "qty") {
+      newRecipes[recipeKey].ingredients[ingIndex].qty = parseFloat(value) || 0;
+    } else if (field === "name") {
+      newRecipes[recipeKey].ingredients[ingIndex].name = value;
+    } else if (field === "kcalPer") {
+      newRecipes[recipeKey].ingredients[ingIndex].kcalPer = parseFloat(value) || 0;
+    }
+    setRecipes(newRecipes);
+  }
+
+  function resetRecipe(recipeKey) {
+    var newRecipes = deepCopy(recipes);
+    newRecipes[recipeKey] = deepCopy(defaultRecipes[recipeKey]);
+    setRecipes(newRecipes);
+  }
+
   function resetAll() {
     setManualWeight("");
     setFa("adulto");
     setP1(0); setP2(50); setP3(20); setP4(0); setP5(30); setP6(0);
+    setRecipes(deepCopy(defaultRecipes));
   }
 
   function saveCalc() {
@@ -126,6 +195,14 @@ function CalculatorPage() {
       activity_factor: fa,
       energy_distribution: { sucedaneo_pct: p1, papa_pct: p2, leite_cabra_pct: p3, petmilk_pct: p4, racao_tamandua_pct: p5, racao_gato_pct: p6 }
     }).then(function() { toast.success("Salvo!"); }).catch(function() { toast.error("Erro"); }).finally(function() { setSaving(false); });
+  }
+
+  function toggleExpand(id) {
+    setExpanded(expanded === id ? "" : id);
+  }
+
+  function toggleEdit(id) {
+    setEditing(editing === id ? "" : id);
   }
 
   return (
@@ -149,6 +226,7 @@ function CalculatorPage() {
       </Tabs>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Coluna 1: Peso e FA */}
         <div className="space-y-6">
           <Card className="bg-card border-border">
             <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Scale className="w-5 h-5 text-primary" />{mode === "quick" ? "Peso" : "Animal"}</CardTitle></CardHeader>
@@ -196,6 +274,7 @@ function CalculatorPage() {
           )}
         </div>
 
+        {/* Coluna 2: Distribuição */}
         <div className="space-y-6">
           {weight > 0 && (
             <Card className="bg-card border-border">
@@ -219,6 +298,7 @@ function CalculatorPage() {
           )}
         </div>
 
+        {/* Coluna 3: Resultados */}
         <div className="space-y-6">
           {weight > 0 && ned > 0 && (
             <React.Fragment>
@@ -233,14 +313,15 @@ function CalculatorPage() {
               </Card>
 
               <Card className="bg-card border-border">
-                <CardHeader><CardTitle className="text-lg">Quantidades por Ingrediente</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-lg">Quantidades por Ingrediente</CardTitle><p className="text-xs text-muted-foreground">Clique em Editar para modificar ingredientes base</p></CardHeader>
                 <CardContent className="space-y-3">
-                  {r1 && <RecipeCard data={r1} color="#f97316" expanded={exp} setExp={setExp} />}
-                  {r2 && <RecipeCard data={r2} color="#22c55e" expanded={exp} setExp={setExp} />}
-                  {r3 && <RecipeCard data={r3} color="#a855f7" expanded={exp} setExp={setExp} />}
-                  {r4 && <RecipeCard data={r4} color="#ec4899" expanded={exp} setExp={setExp} />}
-                  {r5 && <RacaoCard data={r5} color="#eab308" />}
-                  {r6 && <RacaoCard data={r6} color="#fb923c" />}
+                  <RecipeCard r={r1} recipes={recipes} recipeKey="sucedaneo" color="#f97316" expanded={expanded} toggleExpand={toggleExpand} editing={editing} toggleEdit={toggleEdit} updateIngredient={updateIngredient} resetRecipe={resetRecipe} />
+                  <RecipeCard r={r2} recipes={recipes} recipeKey="papa" color="#22c55e" expanded={expanded} toggleExpand={toggleExpand} editing={editing} toggleEdit={toggleEdit} updateIngredient={updateIngredient} resetRecipe={resetRecipe} />
+                  <RecipeCard r={r3} recipes={recipes} recipeKey="leite_cabra" color="#a855f7" expanded={expanded} toggleExpand={toggleExpand} editing={editing} toggleEdit={toggleEdit} updateIngredient={updateIngredient} resetRecipe={resetRecipe} />
+                  <RecipeCard r={r4} recipes={recipes} recipeKey="petmilk" color="#ec4899" expanded={expanded} toggleExpand={toggleExpand} editing={editing} toggleEdit={toggleEdit} updateIngredient={updateIngredient} resetRecipe={resetRecipe} />
+                  
+                  {r5 && <RacaoCard r={r5} color="#eab308" />}
+                  {r6 && <RacaoCard r={r6} color="#fb923c" />}
                   
                   <Separator />
                   <div className="p-3 rounded-lg bg-primary/10 border border-primary/30">
@@ -268,29 +349,80 @@ function CalculatorPage() {
 }
 
 function RecipeCard(props) {
-  var d = props.data;
-  var isOpen = props.expanded === d.id;
+  var r = props.r;
+  if (!r) return null;
+  
+  var isExpanded = props.expanded === r.id;
+  var isEditing = props.editing === r.id;
+  var recipe = props.recipes[props.recipeKey];
   
   return (
     <div className="p-3 rounded-lg" style={{ backgroundColor: props.color + "15", border: "1px solid " + props.color + "50" }}>
-      <div className="flex justify-between items-center cursor-pointer" onClick={function() { props.setExp(isOpen ? "" : d.id); }}>
-        <div>
-          <p className="font-medium" style={{ color: props.color }}>{d.name}</p>
-          <p className="text-sm">{d.kcal.toFixed(0)} kcal • <span className="font-bold">{d.vol.toFixed(0)} ml</span></p>
+      <div className="flex justify-between items-center">
+        <div className="cursor-pointer flex-1" onClick={function() { props.toggleExpand(r.id); }}>
+          <p className="font-medium" style={{ color: props.color }}>{r.name}</p>
+          <p className="text-sm">{r.kcal.toFixed(0)} kcal • <span className="font-bold">{r.vol.toFixed(0)} ml</span></p>
         </div>
-        <ChevronDown className={"w-5 h-5 transition-transform " + (isOpen ? "rotate-180" : "")} />
+        <div className="flex gap-1">
+          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={function() { props.toggleEdit(r.id); }}>
+            <Edit3 className={"w-4 h-4 " + (isEditing ? "text-primary" : "")} />
+          </Button>
+          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={function() { props.toggleExpand(r.id); }}>
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </Button>
+        </div>
       </div>
-      {isOpen && <div className="mt-3 pt-3 border-t border-border/50 text-sm text-muted-foreground">{d.ing}</div>}
+      
+      {isExpanded && !isEditing && (
+        <div className="mt-3 pt-3 border-t border-border/50 space-y-1">
+          {r.ingredients.map(function(ing, idx) {
+            return (
+              <div key={idx} className="flex justify-between text-sm">
+                <span>{ing.name}</span>
+                <span className="font-mono">{ing.qty.toFixed(1)} {ing.unit}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      
+      {isEditing && (
+        <div className="mt-3 pt-3 border-t border-border/50 space-y-2">
+          <p className="text-xs text-muted-foreground mb-2">Editar quantidades base da receita:</p>
+          {recipe.ingredients.map(function(ing, idx) {
+            return (
+              <div key={idx} className="flex items-center gap-2">
+                <Input 
+                  className="flex-1 h-8 text-sm bg-muted" 
+                  value={ing.name} 
+                  onChange={function(e) { props.updateIngredient(props.recipeKey, idx, "name", e.target.value); }}
+                />
+                <Input 
+                  type="number" 
+                  className="w-20 h-8 text-sm bg-muted font-mono" 
+                  value={ing.qty} 
+                  onChange={function(e) { props.updateIngredient(props.recipeKey, idx, "qty", e.target.value); }}
+                />
+                <span className="text-xs text-muted-foreground w-8">{ing.unit}</span>
+              </div>
+            );
+          })}
+          <div className="flex gap-2 mt-2">
+            <Button variant="outline" size="sm" onClick={function() { props.resetRecipe(props.recipeKey); }}>Restaurar Padrão</Button>
+            <Button size="sm" onClick={function() { props.toggleEdit(r.id); }}>Fechar</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 function RacaoCard(props) {
-  var d = props.data;
+  var r = props.r;
   return (
     <div className="p-3 rounded-lg" style={{ backgroundColor: props.color + "15", border: "1px solid " + props.color + "50" }}>
-      <p className="font-medium" style={{ color: props.color }}>{d.name}</p>
-      <p className="text-sm">{d.kcal.toFixed(0)} kcal • <span className="font-bold">{d.grams.toFixed(1)} gramas</span></p>
+      <p className="font-medium" style={{ color: props.color }}>{r.name}</p>
+      <p className="text-sm">{r.kcal.toFixed(0)} kcal • <span className="font-bold">{r.grams.toFixed(1)} gramas</span></p>
     </div>
   );
 }
