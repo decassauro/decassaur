@@ -143,7 +143,7 @@ class CalculationCreate(BaseModel):
     weight_kg: float
     activity_factor: str
     energy_distribution: dict
-    milk_dilution: Optional[dict] = None
+    custom_recipes: Optional[dict] = None  # Custom ingredient modifications
 
 class Calculation(BaseModel):
     model_config = ConfigDict(extra="ignore")
