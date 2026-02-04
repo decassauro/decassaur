@@ -50,7 +50,7 @@ INGREDIENTS = {
     "nutralife": {"name": "Nutralife", "kcal_per_100g": 600, "kcal_per_g": 6.0, "unit": "g"},
 }
 
-# Pre-registered recipes
+# Pre-registered recipes (editable)
 RECIPES = {
     "sucedaneo": {
         "id": "sucedaneo",
@@ -58,11 +58,11 @@ RECIPES = {
         "total_kcal": 1079,
         "volume_ml": 700,
         "ingredients": [
-            {"key": "agua", "quantity": 400, "unit": "ml", "kcal": 0},
-            {"key": "leite_po", "quantity": 150, "unit": "g", "kcal": 750},
-            {"key": "creme_leite", "quantity": 50, "unit": "g", "kcal": 86},
-            {"key": "ovo_cru", "quantity": 3, "unit": "un", "kcal": 243},
-            {"key": "aminomix", "quantity": 10, "unit": "g", "kcal": 0},
+            {"key": "agua", "name": "Água", "quantity": 400, "unit": "ml", "kcal": 0, "editable": True},
+            {"key": "leite_po", "name": "Leite em pó", "quantity": 150, "unit": "g", "kcal": 750, "kcal_per_unit": 5.0, "editable": True},
+            {"key": "creme_leite", "name": "Creme de leite", "quantity": 50, "unit": "g", "kcal": 86, "kcal_per_unit": 1.72, "editable": True},
+            {"key": "ovo_cru", "name": "Ovo cru", "quantity": 3, "unit": "un", "kcal": 243, "kcal_per_unit": 81, "editable": True},
+            {"key": "aminomix", "name": "Aminomix", "quantity": 10, "unit": "g", "kcal": 0, "kcal_per_unit": 0, "editable": True},
         ]
     },
     "papa_tamandua": {
@@ -71,16 +71,36 @@ RECIPES = {
         "total_kcal": 1409,
         "volume_ml": 1249,
         "ingredients": [
-            {"key": "agua", "quantity": 600, "unit": "g", "kcal": 0},
-            {"key": "banana", "quantity": 200, "unit": "g", "kcal": 178},
-            {"key": "mamao", "quantity": 100, "unit": "g", "kcal": 43},
-            {"key": "beterraba", "quantity": 60, "unit": "g", "kcal": 26},
-            {"key": "racao_tamandua", "quantity": 150, "unit": "g", "kcal": 486},
-            {"key": "terra_cupim", "quantity": 30, "unit": "g", "kcal": 0},
-            {"key": "coracao_bovino", "quantity": 60, "unit": "g", "kcal": 100},
-            {"key": "ovo_cru", "quantity": 4, "unit": "un", "kcal": 312},
-            {"key": "nutralife", "quantity": 44, "unit": "g", "kcal": 264},
-            {"key": "aminomix", "quantity": 5, "unit": "g", "kcal": 0},
+            {"key": "agua", "name": "Água", "quantity": 600, "unit": "ml", "kcal": 0, "kcal_per_unit": 0, "editable": True},
+            {"key": "banana", "name": "Banana", "quantity": 200, "unit": "g", "kcal": 178, "kcal_per_unit": 0.89, "editable": True},
+            {"key": "mamao", "name": "Mamão", "quantity": 100, "unit": "g", "kcal": 43, "kcal_per_unit": 0.43, "editable": True},
+            {"key": "beterraba", "name": "Beterraba", "quantity": 60, "unit": "g", "kcal": 26, "kcal_per_unit": 0.43, "editable": True},
+            {"key": "racao_tamandua", "name": "Ração de tamanduá", "quantity": 150, "unit": "g", "kcal": 486, "kcal_per_unit": 3.24, "editable": True},
+            {"key": "terra_cupim", "name": "Terra de cupim", "quantity": 30, "unit": "g", "kcal": 0, "kcal_per_unit": 0, "editable": True},
+            {"key": "coracao_bovino", "name": "Coração bovino", "quantity": 60, "unit": "g", "kcal": 100, "kcal_per_unit": 1.67, "editable": True},
+            {"key": "ovo_cru", "name": "Ovo cru", "quantity": 4, "unit": "un", "kcal": 324, "kcal_per_unit": 81, "editable": True},
+            {"key": "nutralife", "name": "Nutralife", "quantity": 44, "unit": "g", "kcal": 264, "kcal_per_unit": 6.0, "editable": True},
+            {"key": "aminomix", "name": "Aminomix", "quantity": 5, "unit": "g", "kcal": 0, "kcal_per_unit": 0, "editable": True},
+        ]
+    },
+    "leite_cabra": {
+        "id": "leite_cabra",
+        "name": "Leite de Cabra Diluído",
+        "total_kcal": 530,
+        "volume_ml": 200,
+        "ingredients": [
+            {"key": "leite_cabra", "name": "Leite de cabra (pó)", "quantity": 100, "unit": "g", "kcal": 530, "kcal_per_unit": 5.30, "editable": True},
+            {"key": "agua", "name": "Água", "quantity": 100, "unit": "ml", "kcal": 0, "kcal_per_unit": 0, "editable": True},
+        ]
+    },
+    "petmilk": {
+        "id": "petmilk",
+        "name": "PetMilk Diluído",
+        "total_kcal": 527.3,
+        "volume_ml": 200,
+        "ingredients": [
+            {"key": "petmilk", "name": "PetMilk (pó)", "quantity": 100, "unit": "g", "kcal": 527.3, "kcal_per_unit": 5.273, "editable": True},
+            {"key": "agua", "name": "Água", "quantity": 100, "unit": "ml", "kcal": 0, "kcal_per_unit": 0, "editable": True},
         ]
     }
 }
