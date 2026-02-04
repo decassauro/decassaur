@@ -158,9 +158,9 @@ class Calculation(BaseModel):
     stomach_capacity_max_ml: float
     energy_distribution: dict
     diet_details: dict
+    ingredient_breakdown: Optional[dict] = None  # Detailed breakdown per ingredient
     total_volume_ml: float
     volume_alert: bool
-    milk_dilution: Optional[dict] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 # Helper functions
