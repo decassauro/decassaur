@@ -531,6 +531,13 @@ async def calculate_full_diet(calc_data: CalculationCreate):
     # Check volume alert
     volume_alert = total_volume > stomach_max
     
+    # Calculate total grams from rações
+    total_grams = 0
+    if "racao_tamandua" in diet_details:
+        total_grams += diet_details["racao_tamandua"].get("grams", 0)
+    if "racao_gato" in diet_details:
+        total_grams += diet_details["racao_gato"].get("grams", 0)
+    
     # Create calculation record
     calculation = Calculation(
         animal_id=calc_data.animal_id,
@@ -544,7 +551,9 @@ async def calculate_full_diet(calc_data: CalculationCreate):
         energy_distribution=distribution,
         diet_details=diet_details,
         ingredient_breakdown=ingredient_breakdown,
+        diet_breakdown=calc_data.diet_breakdown,  # Save the frontend breakdown
         total_volume_ml=round(total_volume, 1),
+        total_grams=round(total_grams, 1),
         volume_alert=volume_alert
     )
     
