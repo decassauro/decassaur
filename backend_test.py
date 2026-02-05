@@ -274,7 +274,7 @@ class TamanduaNutriTester:
         return False
 
     def test_history_operations(self):
-        """Test history retrieval and management"""
+        """Test history retrieval and management with diet_breakdown verification"""
         # Get all history
         success, response = self.run_test(
             "Get All History",
@@ -288,9 +288,42 @@ class TamanduaNutriTester:
             
             # Verify our calculation is in history
             if self.created_calculation_id:
-                found = any(calc["id"] == self.created_calculation_id for calc in response)
-                if found:
+                found_calc = None
+                for calc in response:
+                    if calc["id"] == self.created_calculation_id:
+                        found_calc = calc
+                        break
+                
+                if found_calc:
                     self.log("✅ Created calculation found in history")
+                    
+                    # Verify diet_breakdown is present and correct in history
+                    diet_breakdown = found_calc.get("diet_breakdown")
+                    if diet_breakdown:
+                        self.log("✅ Diet breakdown found in history")
+                        
+                        # Check structure
+                        if "receitas" in diet_breakdown and "racoes" in diet_breakdown:
+                            receitas = diet_breakdown["receitas"]
+                            racoes = diet_breakdown["racoes"]
+                            self.log(f"History breakdown - Receitas: {len(receitas)}, Rações: {len(racoes)}")
+                            
+                            # Verify specific items are preserved
+                            papa_found = any(r.get("nome") == "Papa de Tamanduá" for r in receitas)
+                            leite_found = any(r.get("nome") == "Leite de Cabra" for r in receitas)
+                            racao_found = any(r.get("nome") == "Ração de Tamanduá" for r in racoes)
+                            
+                            if papa_found and leite_found and racao_found:
+                                self.log("✅ All diet breakdown items preserved in history")
+                            else:
+                                self.log("❌ Diet breakdown items missing in history", "ERROR")
+                                return False
+                        else:
+                            self.log("❌ Diet breakdown structure incomplete in history", "ERROR")
+                            return False
+                    else:
+                        self.log("❌ Diet breakdown not found in history", "ERROR")
+                        return False
                 else:
                     self.log("❌ Created calculation not found in history", "ERROR")
                     return False
@@ -307,6 +340,15 @@ class TamanduaNutriTester:
             
             if success and isinstance(response, list):
                 self.log(f"Found {len(response)} calculations for this animal")
+                
+                # Verify diet_breakdown is also present in filtered results
+                if response and self.created_calculation_id:
+                    animal_calc = next((calc for calc in response if calc["id"] == self.created_calculation_id), None)
+                    if animal_calc and animal_calc.get("diet_breakdown"):
+                        self.log("✅ Diet breakdown preserved in animal-filtered history")
+                    else:
+                        self.log("❌ Diet breakdown missing in animal-filtered history", "ERROR")
+                        return False
 
         return True
 
