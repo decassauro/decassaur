@@ -213,31 +213,37 @@ class TamanduaNutriTester:
         return True
 
     def test_full_diet_calculation(self):
-        """Test complete diet calculation and save to history"""
+        """Test complete diet calculation and save to history with specific diet_breakdown"""
         if not self.created_animal_id:
             self.log("❌ No animal available for diet calculation", "ERROR")
             return False
 
-        # Test full diet calculation
+        # Test full diet calculation with specific requirements from review request
         diet_data = {
             "animal_id": self.created_animal_id,
-            "weight_kg": 26.0,
+            "weight_kg": 25.0,
             "activity_factor": "adulto",
             "energy_distribution": {
                 "sucedaneo_pct": 0,
                 "papa_pct": 50,
-                "leite_pct": 30,
-                "racao_tamandua_pct": 20,
+                "leite_cabra_pct": 20,
+                "petmilk_pct": 0,
+                "racao_tamandua_pct": 30,
                 "racao_gato_pct": 0
             },
-            "milk_dilution": {
-                "milk_type": "leite_cabra",
-                "water_ml": 100
+            "diet_breakdown": {
+                "receitas": [
+                    {"nome": "Papa de Tamanduá", "volume_ml": 279, "kcal": 274},
+                    {"nome": "Leite de Cabra", "volume_ml": 41, "kcal": 110}
+                ],
+                "racoes": [
+                    {"nome": "Ração de Tamanduá", "gramas": 50.7, "kcal": 164}
+                ]
             }
         }
         
         success, response = self.run_test(
-            "Full Diet Calculation",
+            "Full Diet Calculation with Diet Breakdown",
             "POST",
             "calculate/full-diet",
             200,
@@ -249,6 +255,7 @@ class TamanduaNutriTester:
             ned = response.get("ned_kcal")
             total_volume = response.get("total_volume_ml")
             volume_alert = response.get("volume_alert")
+            diet_breakdown = response.get("diet_breakdown")
             
             self.log(f"Diet calculated: {ned} kcal, {total_volume} ml, Alert: {volume_alert}")
             
@@ -256,6 +263,31 @@ class TamanduaNutriTester:
             if "diet_details" in response:
                 details = response["diet_details"]
                 self.log(f"Diet components: {list(details.keys())}")
+            
+            # Verify diet_breakdown was saved correctly
+            if diet_breakdown:
+                self.log("✅ Diet breakdown saved in calculation")
+                if "receitas" in diet_breakdown and "racoes" in diet_breakdown:
+                    receitas = diet_breakdown["receitas"]
+                    racoes = diet_breakdown["racoes"]
+                    self.log(f"Receitas: {len(receitas)} items, Rações: {len(racoes)} items")
+                    
+                    # Verify specific items from the test data
+                    papa_found = any(r.get("nome") == "Papa de Tamanduá" for r in receitas)
+                    leite_found = any(r.get("nome") == "Leite de Cabra" for r in receitas)
+                    racao_found = any(r.get("nome") == "Ração de Tamanduá" for r in racoes)
+                    
+                    if papa_found and leite_found and racao_found:
+                        self.log("✅ All expected diet breakdown items found")
+                    else:
+                        self.log("❌ Missing expected diet breakdown items", "ERROR")
+                        return False
+                else:
+                    self.log("❌ Diet breakdown missing receitas or racoes", "ERROR")
+                    return False
+            else:
+                self.log("❌ Diet breakdown not saved in calculation", "ERROR")
+                return False
             
             return True
         
