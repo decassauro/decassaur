@@ -144,6 +144,7 @@ class CalculationCreate(BaseModel):
     activity_factor: str
     energy_distribution: dict
     custom_recipes: Optional[dict] = None  # Custom ingredient modifications
+    diet_breakdown: Optional[dict] = None  # Breakdown from frontend: { receitas: [], racoes: [] }
 
 class Calculation(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -159,7 +160,9 @@ class Calculation(BaseModel):
     energy_distribution: dict
     diet_details: dict
     ingredient_breakdown: Optional[dict] = None  # Detailed breakdown per ingredient
+    diet_breakdown: Optional[dict] = None  # New: { receitas: [{nome, volume_ml, kcal}], racoes: [{nome, gramas, kcal}] }
     total_volume_ml: float
+    total_grams: Optional[float] = 0  # Total grams of rações
     volume_alert: bool
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
