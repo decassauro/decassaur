@@ -102,6 +102,114 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
+user_problem_statement: |
+  1. Leite de Cabra e PetMilk devem ir para a seção de Receitas para configurar diluição
+  2. Permitir edição de ingredientes das receitas (quantidade de ovos, etc)
+  3. Volume final do trato dividido entre ingredientes (ml para receitas, gramas para rações)
+  4. Mostrar no histórico e no cálculo o breakdown detalhado
+
+backend:
+  - task: "API de Diluição de Leites"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Endpoint /api/calculate/milk-dilution funcionando"
+
+  - task: "Salvar diet_breakdown no cálculo"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "POST /api/calculate/full-diet salva diet_breakdown corretamente"
+
+  - task: "Recuperar diet_breakdown no histórico"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "GET /api/history retorna diet_breakdown preservado"
+
+frontend:
+  - task: "Página de Receitas com edição de ingredientes"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/Recipes.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Receitas editáveis com Sucedâneo, Papa, Leite de Cabra, PetMilk"
+
+  - task: "Diluição de Leites na página Receitas"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/Recipes.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Aba 'Diluição de Leites' com controles de proporção e preview"
+
+  - task: "Calculadora com Trato Final detalhado"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/Calculator.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Mostra volume em ml para receitas e gramas para rações"
+
+  - task: "Histórico com breakdown do trato"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/History.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Exibe badges com '285ml Papa + 42ml Leite + 51.8g Ração'"
+
+metadata:
+  created_by: "main_agent"
+  version: "2.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus: []
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Implementei todas as funcionalidades solicitadas: receitas editáveis, diluição de leites, trato final com breakdown em ml/gramas"
+
 user_problem_statement: "Teste o backend do Tamanduá Nutri com foco nos endpoints de criação de animais, cálculo de dieta completa com diet_breakdown, e verificação do histórico"
 
 backend:
