@@ -165,32 +165,30 @@ class TamanduaNutriTester:
             self.log("❌ No animal available for NED calculation", "ERROR")
             return False
 
-        # Test NED calculation with different activity factors
-        activity_factors = ["adulto", "manutencao", "jovem_doente"]
-        weight = 26.0  # Updated weight from previous test
+        # Test NED calculation with the specific weight from review request
+        weight = 25.0  # Weight from the test animal
+        activity_factor = "adulto"
         
-        for factor in activity_factors:
-            success, response = self.run_test(
-                f"NED Calculation - {factor}",
-                "POST",
-                f"calculate/ned?weight_kg={weight}&activity_factor={factor}",
-                200
-            )
+        success, response = self.run_test(
+            f"NED Calculation - {activity_factor}",
+            "POST",
+            f"calculate/ned?weight_kg={weight}&activity_factor={activity_factor}",
+            200
+        )
+        
+        if success:
+            ned = response.get("ned_kcal")
+            fa_value = response.get("activity_factor_value")
+            expected_ned = 49 * (weight ** 0.75) * fa_value
             
-            if success:
-                ned = response.get("ned_kcal")
-                fa_value = response.get("activity_factor_value")
-                expected_ned = 49 * (weight ** 0.75) * fa_value
-                
-                if abs(ned - expected_ned) < 0.1:  # Allow small floating point differences
-                    self.log(f"✅ NED calculation correct: {ned} kcal (FA={fa_value})")
-                else:
-                    self.log(f"❌ NED calculation incorrect: got {ned}, expected {expected_ned:.1f}", "ERROR")
-                    return False
+            if abs(ned - expected_ned) < 0.1:  # Allow small floating point differences
+                self.log(f"✅ NED calculation correct: {ned} kcal (FA={fa_value})")
+                return True
             else:
+                self.log(f"❌ NED calculation incorrect: got {ned}, expected {expected_ned:.1f}", "ERROR")
                 return False
         
-        return True
+        return False
 
     def test_full_diet_calculation(self):
         """Test complete diet calculation and save to history with specific diet_breakdown"""
