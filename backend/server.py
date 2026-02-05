@@ -175,6 +175,26 @@ def calculate_stomach_capacity(weight_kg: float) -> tuple:
     """Calculate stomach capacity range (25-50 ml/kg)"""
     return (25 * weight_kg, 50 * weight_kg)
 
+def calculate_milk_dilution(milk_type: str, milk_grams: float, water_ml: float) -> dict:
+    """Calculate milk dilution nutritional values"""
+    if milk_type not in INGREDIENTS:
+        raise HTTPException(status_code=400, detail=f"Tipo de leite '{milk_type}' não encontrado")
+    
+    ingredient = INGREDIENTS[milk_type]
+    total_kcal = milk_grams * ingredient["kcal_per_g"]
+    total_volume_ml = milk_grams + water_ml  # Assuming 1g ≈ 1ml for milk powder
+    density_kcal_ml = total_kcal / total_volume_ml if total_volume_ml > 0 else 0
+    
+    return {
+        "milk_type": milk_type,
+        "milk_name": ingredient["name"],
+        "milk_grams": milk_grams,
+        "water_ml": water_ml,
+        "total_kcal": round(total_kcal, 1),
+        "total_volume_ml": round(total_volume_ml, 1),
+        "density_kcal_ml": round(density_kcal_ml, 2)
+    }
+
 def scale_recipe(recipe: dict, target_kcal: float, custom_ingredients: dict = None) -> dict:
     """Scale a recipe to match target calories with optional custom ingredients"""
     # Use custom ingredients if provided, otherwise use default
