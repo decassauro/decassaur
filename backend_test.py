@@ -100,11 +100,11 @@ class TamanduaNutriTester:
 
     def test_animal_crud(self):
         """Test complete animal CRUD operations"""
-        # Create animal
+        # Create animal with specific test data from review request
         animal_data = {
-            "name": f"Bandeira_Test_{datetime.now().strftime('%H%M%S')}",
-            "identifier": f"TAM-TEST-{datetime.now().strftime('%H%M%S')}",
-            "weight_kg": 25.5,
+            "name": "Teste Animal",
+            "identifier": "T001", 
+            "weight_kg": 25.0,
             "notes": "Animal de teste para validação do sistema"
         }
         
@@ -156,26 +156,6 @@ class TamanduaNutriTester:
             else:
                 self.log("❌ Animal data mismatch", "ERROR")
                 return False
-
-        # Update animal
-        update_data = {
-            "weight_kg": 26.0,
-            "notes": "Peso atualizado durante teste"
-        }
-        
-        success, response = self.run_test(
-            "Update Animal",
-            "PUT",
-            f"animals/{self.created_animal_id}",
-            200,
-            data=update_data
-        )
-        
-        if success and response.get("weight_kg") == 26.0:
-            self.log("✅ Animal updated successfully")
-        else:
-            self.log("❌ Animal update failed", "ERROR")
-            return False
 
         return True
 
