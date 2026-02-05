@@ -101,3 +101,115 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Teste o backend do Tamanduá Nutri com foco nos endpoints de criação de animais, cálculo de dieta completa com diet_breakdown, e verificação do histórico"
+
+backend:
+  - task: "Animal Creation API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "POST /api/animals endpoint working correctly. Successfully creates animals with name, identifier, weight_kg. Returns proper UUID and saves to database."
+
+  - task: "Full Diet Calculation API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "POST /api/calculate/full-diet endpoint working correctly. Accepts energy_distribution and diet_breakdown parameters. Properly saves diet_breakdown structure with receitas and racoes arrays."
+
+  - task: "History Retrieval API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "GET /api/history endpoint working correctly. Returns calculations with preserved diet_breakdown structure. Supports filtering by animal_id."
+
+  - task: "NED Calculation API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "POST /api/calculate/ned endpoint working correctly. Calculates NED using formula: 49 * (weight^0.75) * activity_factor."
+
+  - task: "Constants Endpoints"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "All constants endpoints working: /api/constants/activity-factors, /api/constants/ingredients, /api/constants/recipes."
+
+  - task: "Recipe Scaling API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "POST /api/calculate/scale-recipe endpoint working correctly. Scales recipes to target calories with proper calculations."
+
+  - task: "Milk Dilution API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "Function calculate_milk_dilution was not defined, causing 500 error."
+        - working: true
+          agent: "testing"
+          comment: "Fixed by implementing calculate_milk_dilution function. Now calculates milk dilution nutritional values correctly."
+
+frontend:
+  # No frontend testing performed as per instructions
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Animal Creation API"
+    - "Full Diet Calculation API"
+    - "History Retrieval API"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "Completed comprehensive backend testing for Tamanduá Nutri. All core endpoints working correctly. Fixed minor issue with milk dilution function. All review requirements successfully validated: animal creation, diet calculation with diet_breakdown, and history retrieval with preserved breakdown structure."
